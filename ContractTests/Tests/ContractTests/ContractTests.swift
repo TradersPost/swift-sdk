@@ -11,6 +11,7 @@ private struct Recorded: Decodable {
     let method: String
     let path: String
     let headers: [String: String]
+    let query: [String: String]
 }
 
 final class ContractTests: XCTestCase {
@@ -75,5 +76,26 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(seen.first?.path, "/v1/strategies/" + id.uuidString + "/enable")
         XCTAssertEqual(seen.first?.headers["idempotency-key"], "key-123")
         XCTAssertEqual(seen.first?.headers["authorization"], "Bearer " + token)
+    }
+
+    func testStrategiesEnableDryRunAnswersThePreviewedOutcome() async throws {
+        let base = try baseURL()
+        _ = try await mock(base, "/__reset")
+        let id = UUID(uuidString: "5d0a3c7e-1b2f-4e8a-9c64-0f7a2b1d3e55")!
+
+        let outcome = try await StrategiesAPI.strategiesEnable(id: id, dryRun: true, apiConfiguration: configuration(base, token: token))
+
+        guard case let .typeStrategiesEnablePreviewed(previewed) = outcome else { return XCTFail("unexpected outcome \(outcome)") }
+        XCTAssertTrue(previewed.dryRun)
+        XCTAssertNil(previewed.result)
+        XCTAssertEqual(previewed.preview.wouldChange.count, 1)
+        XCTAssertEqual(previewed.preview.wouldChange.first?.id, "b80bb774-0288-4fda-81f2-01890375a60c")
+        XCTAssertEqual(previewed.preview.wouldChange.first?.name, "Momentum")
+
+        let seen = try JSONDecoder().decode([Recorded].self, from: try await mock(base, "/__requests"))
+        XCTAssertEqual(seen.count, 1)
+        XCTAssertEqual(seen.first?.method, "POST")
+        XCTAssertEqual(seen.first?.path, "/v1/strategies/" + id.uuidString + "/enable")
+        XCTAssertEqual(seen.first?.query["dry_run"], "true")
     }
 }

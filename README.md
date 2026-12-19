@@ -31,11 +31,14 @@ cover reading, configuration and paper trading. Keep tokens out of source contro
 ## Quick start
 
 ```swift
+import Foundation
 import TradersPostGenerated
 
-TradersPostGeneratedAPIConfiguration.shared.customHeaders["Authorization"] = "Bearer \(token)"
+let token = ProcessInfo.processInfo.environment["TRADERSPOST_TOKEN"] ?? ""
+let configuration = TradersPostGeneratedAPIConfiguration(customHeaders: ["Authorization": "Bearer \(token)"])
 
-let strategies = try await StrategiesAPI.strategiesList(owned: true)
+let strategies = try await StrategiesAPI.strategiesList(owned: true, apiConfiguration: configuration)
+print(strategies)
 ```
 
 ## Generated client
