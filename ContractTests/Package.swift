@@ -17,7 +17,7 @@ let package = Package(
     targets: [
         .testTarget(
             name: "ContractTests",
-            dependencies: [.product(name: "TradersPostGenerated", package: parent)],
+            dependencies: [.product(name: "TradersPost", package: parent)],
             path: "Tests/ContractTests"
         ),
     ],

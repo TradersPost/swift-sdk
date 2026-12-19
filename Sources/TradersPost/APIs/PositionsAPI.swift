@@ -21,7 +21,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsPositionsCloseOutcome
      */
-    open class func connectionAccountsPositionsClose(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseOutcome {
+    open class func connectionAccountsPositionsClose(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseOutcome {
         return try await connectionAccountsPositionsCloseWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -45,7 +45,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsPositionsCloseOutcome> 
      */
-    open class func connectionAccountsPositionsCloseWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseOutcome> {
+    open class func connectionAccountsPositionsCloseWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions/{symbol}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -87,7 +87,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsPositionsCloseAllOutcome
      */
-    open class func connectionAccountsPositionsCloseAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseAllOutcome {
+    open class func connectionAccountsPositionsCloseAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseAllOutcome {
         return try await connectionAccountsPositionsCloseAllWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -111,7 +111,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> 
      */
-    open class func connectionAccountsPositionsCloseAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> {
+    open class func connectionAccountsPositionsCloseAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -149,7 +149,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Position
      */
-    open class func connectionAccountsPositionsGet(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Position {
+    open class func connectionAccountsPositionsGet(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Position {
         return try await connectionAccountsPositionsGetWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -171,7 +171,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Position> 
      */
-    open class func connectionAccountsPositionsGetWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Position> {
+    open class func connectionAccountsPositionsGetWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Position> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions/{symbol}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -261,7 +261,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: PositionList
      */
-    open class func connectionAccountsPositionsList(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> PositionList {
+    open class func connectionAccountsPositionsList(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> PositionList {
         return try await connectionAccountsPositionsListWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -286,7 +286,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<PositionList> 
      */
-    open class func connectionAccountsPositionsListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<PositionList> {
+    open class func connectionAccountsPositionsListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<PositionList> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

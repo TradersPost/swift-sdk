@@ -15,7 +15,7 @@ open class AccountAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Account
      */
-    open class func accountGet(apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Account {
+    open class func accountGet(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Account {
         return try await accountGetWithRequestBuilder(apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -33,7 +33,7 @@ open class AccountAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Account> 
      */
-    open class func accountGetWithRequestBuilder(apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Account> {
+    open class func accountGetWithRequestBuilder(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Account> {
         let localVariablePath = "/v1/account"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil

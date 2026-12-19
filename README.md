@@ -5,7 +5,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 
 | | |
 |---|---|
-| Package | Swift Package Manager (the package is `TradersPostGenerated`) |
+| Package | Swift Package Manager (product and module `TradersPost`) |
 | Requires | Swift 6 (tools 6.0); macOS 10.15 or newer, iOS 13 or newer, or Linux |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
 | Status | **Preview.** Not published to the Swift Package Index yet. |
@@ -15,7 +15,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 Add the repository as a Swift Package Manager dependency:
 
 ```swift
-.package(url: "https://github.com/TradersPost/swift-sdk", from: "0.1.0")
+.package(url: "https://github.com/TradersPost/traderspost-swift", from: "0.1.0")
 ```
 
 ## Authentication
@@ -32,10 +32,10 @@ cover reading, configuration and paper trading. Keep tokens out of source contro
 
 ```swift
 import Foundation
-import TradersPostGenerated
+import TradersPost
 
 let token = ProcessInfo.processInfo.environment["TRADERSPOST_TOKEN"] ?? ""
-let configuration = TradersPostGeneratedAPIConfiguration(customHeaders: ["Authorization": "Bearer \(token)"])
+let configuration = TradersPostAPIConfiguration(token: token)
 
 let strategies = try await StrategiesAPI.strategiesList(owned: true, apiConfiguration: configuration)
 print(strategies)

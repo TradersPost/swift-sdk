@@ -19,7 +19,7 @@ open class QuotesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Quote
      */
-    open class func connectionAccountsQuotesGet(id: UUID, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Quote {
+    open class func connectionAccountsQuotesGet(id: UUID, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Quote {
         return try await connectionAccountsQuotesGetWithRequestBuilder(id: id, symbol: symbol, assetClass: assetClass, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -41,7 +41,7 @@ open class QuotesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Quote> 
      */
-    open class func connectionAccountsQuotesGetWithRequestBuilder(id: UUID, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Quote> {
+    open class func connectionAccountsQuotesGetWithRequestBuilder(id: UUID, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Quote> {
         var localVariablePath = "/v1/connection-accounts/{id}/quote"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -78,7 +78,7 @@ open class QuotesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Quotes
      */
-    open class func connectionAccountsQuotesList(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Quotes {
+    open class func connectionAccountsQuotesList(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Quotes {
         return try await connectionAccountsQuotesListWithRequestBuilder(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -100,7 +100,7 @@ open class QuotesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Quotes> 
      */
-    open class func connectionAccountsQuotesListWithRequestBuilder(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Quotes> {
+    open class func connectionAccountsQuotesListWithRequestBuilder(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Quotes> {
         var localVariablePath = "/v1/connection-accounts/{id}/quotes"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

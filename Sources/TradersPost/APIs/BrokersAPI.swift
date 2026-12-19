@@ -17,7 +17,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: BrokerCapabilities
      */
-    open class func brokersCapabilitiesGet(id: String, assetClass: AssetClass? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> BrokerCapabilities {
+    open class func brokersCapabilitiesGet(id: String, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> BrokerCapabilities {
         return try await brokersCapabilitiesGetWithRequestBuilder(id: id, assetClass: assetClass, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -37,7 +37,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<BrokerCapabilities> 
      */
-    open class func brokersCapabilitiesGetWithRequestBuilder(id: String, assetClass: AssetClass? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<BrokerCapabilities> {
+    open class func brokersCapabilitiesGetWithRequestBuilder(id: String, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<BrokerCapabilities> {
         var localVariablePath = "/v1/brokers/{id}/capabilities"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -69,7 +69,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Broker
      */
-    open class func brokersGet(id: String, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Broker {
+    open class func brokersGet(id: String, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Broker {
         return try await brokersGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -88,7 +88,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Broker> 
      */
-    open class func brokersGetWithRequestBuilder(id: String, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Broker> {
+    open class func brokersGetWithRequestBuilder(id: String, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Broker> {
         var localVariablePath = "/v1/brokers/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -117,7 +117,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: BrokerList
      */
-    open class func brokersList(limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> BrokerList {
+    open class func brokersList(limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> BrokerList {
         return try await brokersListWithRequestBuilder(limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -137,7 +137,7 @@ open class BrokersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<BrokerList> 
      */
-    open class func brokersListWithRequestBuilder(limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<BrokerList> {
+    open class func brokersListWithRequestBuilder(limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<BrokerList> {
         let localVariablePath = "/v1/brokers"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil

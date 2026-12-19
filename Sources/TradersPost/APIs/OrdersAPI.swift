@@ -20,7 +20,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersCancelOutcome
      */
-    open class func connectionAccountsOrdersCancel(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelOutcome {
+    open class func connectionAccountsOrdersCancel(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelOutcome {
         return try await connectionAccountsOrdersCancelWithRequestBuilder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -43,7 +43,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersCancelOutcome> 
      */
-    open class func connectionAccountsOrdersCancelWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelOutcome> {
+    open class func connectionAccountsOrdersCancelWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -84,7 +84,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersCancelAllOutcome
      */
-    open class func connectionAccountsOrdersCancelAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelAllOutcome {
+    open class func connectionAccountsOrdersCancelAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelAllOutcome {
         return try await connectionAccountsOrdersCancelAllWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -108,7 +108,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> 
      */
-    open class func connectionAccountsOrdersCancelAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> {
+    open class func connectionAccountsOrdersCancelAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -146,7 +146,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersCreatePreviewed
      */
-    open class func connectionAccountsOrdersCreate(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCreatePreviewed {
+    open class func connectionAccountsOrdersCreate(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCreatePreviewed {
         return try await connectionAccountsOrdersCreateWithRequestBuilder(id: id, createOrderInput: createOrderInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -168,7 +168,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> 
      */
-    open class func connectionAccountsOrdersCreateWithRequestBuilder(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> {
+    open class func connectionAccountsOrdersCreateWithRequestBuilder(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -203,7 +203,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Order
      */
-    open class func connectionAccountsOrdersGet(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Order {
+    open class func connectionAccountsOrdersGet(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Order {
         return try await connectionAccountsOrdersGetWithRequestBuilder(id: id, orderId: orderId, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -224,7 +224,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Order> 
      */
-    open class func connectionAccountsOrdersGetWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Order> {
+    open class func connectionAccountsOrdersGetWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Order> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -265,7 +265,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: OrderList
      */
-    open class func connectionAccountsOrdersList(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> OrderList {
+    open class func connectionAccountsOrdersList(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> OrderList {
         return try await connectionAccountsOrdersListWithRequestBuilder(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -290,7 +290,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<OrderList> 
      */
-    open class func connectionAccountsOrdersListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<OrderList> {
+    open class func connectionAccountsOrdersListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<OrderList> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -331,7 +331,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersModifyOutcome
      */
-    open class func connectionAccountsOrdersModify(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersModifyOutcome {
+    open class func connectionAccountsOrdersModify(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersModifyOutcome {
         return try await connectionAccountsOrdersModifyWithRequestBuilder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: dryRun, modifyOrderInput: modifyOrderInput, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -354,7 +354,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersModifyOutcome> 
      */
-    open class func connectionAccountsOrdersModifyWithRequestBuilder(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersModifyOutcome> {
+    open class func connectionAccountsOrdersModifyWithRequestBuilder(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersModifyOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

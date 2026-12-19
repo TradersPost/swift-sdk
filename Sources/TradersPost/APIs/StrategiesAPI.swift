@@ -19,7 +19,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesAccessDeleteManyOutcome
      */
-    open class func strategiesAccessDeleteMany(id: UUID, idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesAccessDeleteManyOutcome {
+    open class func strategiesAccessDeleteMany(id: UUID, idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesAccessDeleteManyOutcome {
         return try await strategiesAccessDeleteManyWithRequestBuilder(id: id, idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -41,7 +41,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesAccessDeleteManyOutcome> 
      */
-    open class func strategiesAccessDeleteManyWithRequestBuilder(id: UUID, idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesAccessDeleteManyOutcome> {
+    open class func strategiesAccessDeleteManyWithRequestBuilder(id: UUID, idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesAccessDeleteManyOutcome> {
         var localVariablePath = "/v1/strategies/{id}/access/delete"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -77,7 +77,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesAccessGrantOutcome
      */
-    open class func strategiesAccessGrant(id: UUID, grantStrategyAccessInput: GrantStrategyAccessInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesAccessGrantOutcome {
+    open class func strategiesAccessGrant(id: UUID, grantStrategyAccessInput: GrantStrategyAccessInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesAccessGrantOutcome {
         return try await strategiesAccessGrantWithRequestBuilder(id: id, grantStrategyAccessInput: grantStrategyAccessInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -99,7 +99,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesAccessGrantOutcome> 
      */
-    open class func strategiesAccessGrantWithRequestBuilder(id: UUID, grantStrategyAccessInput: GrantStrategyAccessInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesAccessGrantOutcome> {
+    open class func strategiesAccessGrantWithRequestBuilder(id: UUID, grantStrategyAccessInput: GrantStrategyAccessInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesAccessGrantOutcome> {
         var localVariablePath = "/v1/strategies/{id}/access"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -134,7 +134,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategyAccessList
      */
-    open class func strategiesAccessList(id: UUID, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategyAccessList {
+    open class func strategiesAccessList(id: UUID, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategyAccessList {
         return try await strategiesAccessListWithRequestBuilder(id: id, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -155,7 +155,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategyAccessList> 
      */
-    open class func strategiesAccessListWithRequestBuilder(id: UUID, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategyAccessList> {
+    open class func strategiesAccessListWithRequestBuilder(id: UUID, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategyAccessList> {
         var localVariablePath = "/v1/strategies/{id}/access"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -190,7 +190,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesCreatePreviewed
      */
-    open class func strategiesCreate(createStrategyInput: CreateStrategyInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesCreatePreviewed {
+    open class func strategiesCreate(createStrategyInput: CreateStrategyInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesCreatePreviewed {
         return try await strategiesCreateWithRequestBuilder(createStrategyInput: createStrategyInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -211,7 +211,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesCreatePreviewed> 
      */
-    open class func strategiesCreateWithRequestBuilder(createStrategyInput: CreateStrategyInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesCreatePreviewed> {
+    open class func strategiesCreateWithRequestBuilder(createStrategyInput: CreateStrategyInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesCreatePreviewed> {
         let localVariablePath = "/v1/strategies"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: createStrategyInput, codableHelper: apiConfiguration.codableHelper)
@@ -243,7 +243,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDeleteOutcome
      */
-    open class func strategiesDelete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDeleteOutcome {
+    open class func strategiesDelete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDeleteOutcome {
         return try await strategiesDeleteWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -264,7 +264,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDeleteOutcome> 
      */
-    open class func strategiesDeleteWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesDeleteOutcome> {
+    open class func strategiesDeleteWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesDeleteOutcome> {
         var localVariablePath = "/v1/strategies/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -298,7 +298,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDeleteManyOutcome
      */
-    open class func strategiesDeleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDeleteManyOutcome {
+    open class func strategiesDeleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDeleteManyOutcome {
         return try await strategiesDeleteManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -319,7 +319,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDeleteManyOutcome> 
      */
-    open class func strategiesDeleteManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesDeleteManyOutcome> {
+    open class func strategiesDeleteManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesDeleteManyOutcome> {
         let localVariablePath = "/v1/strategies/delete"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -351,7 +351,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDisableOutcome
      */
-    open class func strategiesDisable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDisableOutcome {
+    open class func strategiesDisable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDisableOutcome {
         return try await strategiesDisableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -372,7 +372,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDisableOutcome> 
      */
-    open class func strategiesDisableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesDisableOutcome> {
+    open class func strategiesDisableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesDisableOutcome> {
         var localVariablePath = "/v1/strategies/{id}/disable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -406,7 +406,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDisableManyOutcome
      */
-    open class func strategiesDisableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDisableManyOutcome {
+    open class func strategiesDisableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesDisableManyOutcome {
         return try await strategiesDisableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -427,7 +427,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDisableManyOutcome> 
      */
-    open class func strategiesDisableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesDisableManyOutcome> {
+    open class func strategiesDisableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesDisableManyOutcome> {
         let localVariablePath = "/v1/strategies/disable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -459,7 +459,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesEnableOutcome
      */
-    open class func strategiesEnable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesEnableOutcome {
+    open class func strategiesEnable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesEnableOutcome {
         return try await strategiesEnableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -480,7 +480,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesEnableOutcome> 
      */
-    open class func strategiesEnableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesEnableOutcome> {
+    open class func strategiesEnableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesEnableOutcome> {
         var localVariablePath = "/v1/strategies/{id}/enable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -514,7 +514,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesEnableManyOutcome
      */
-    open class func strategiesEnableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesEnableManyOutcome {
+    open class func strategiesEnableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesEnableManyOutcome {
         return try await strategiesEnableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -535,7 +535,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesEnableManyOutcome> 
      */
-    open class func strategiesEnableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesEnableManyOutcome> {
+    open class func strategiesEnableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesEnableManyOutcome> {
         let localVariablePath = "/v1/strategies/enable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -565,7 +565,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Strategy
      */
-    open class func strategiesGet(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Strategy {
+    open class func strategiesGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Strategy {
         return try await strategiesGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -584,7 +584,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Strategy> 
      */
-    open class func strategiesGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Strategy> {
+    open class func strategiesGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Strategy> {
         var localVariablePath = "/v1/strategies/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -631,7 +631,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategyList
      */
-    open class func strategiesList(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: Visibility_strategiesList? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategyList {
+    open class func strategiesList(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: Visibility_strategiesList? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategyList {
         return try await strategiesListWithRequestBuilder(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -661,7 +661,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategyList> 
      */
-    open class func strategiesListWithRequestBuilder(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: Visibility_strategiesList? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategyList> {
+    open class func strategiesListWithRequestBuilder(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: Visibility_strategiesList? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategyList> {
         let localVariablePath = "/v1/strategies"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -704,7 +704,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesUpdateOutcome
      */
-    open class func strategiesUpdate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateStrategyInput: UpdateStrategyInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesUpdateOutcome {
+    open class func strategiesUpdate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateStrategyInput: UpdateStrategyInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesUpdateOutcome {
         return try await strategiesUpdateWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateStrategyInput: updateStrategyInput, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -726,7 +726,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesUpdateOutcome> 
      */
-    open class func strategiesUpdateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateStrategyInput: UpdateStrategyInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesUpdateOutcome> {
+    open class func strategiesUpdateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateStrategyInput: UpdateStrategyInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesUpdateOutcome> {
         var localVariablePath = "/v1/strategies/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -759,7 +759,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: WebhookUrl
      */
-    open class func strategiesWebhookGet(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> WebhookUrl {
+    open class func strategiesWebhookGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> WebhookUrl {
         return try await strategiesWebhookGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -778,7 +778,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<WebhookUrl> 
      */
-    open class func strategiesWebhookGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<WebhookUrl> {
+    open class func strategiesWebhookGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<WebhookUrl> {
         var localVariablePath = "/v1/strategies/{id}/webhook"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -808,7 +808,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesWebhookRotateOutcome
      */
-    open class func strategiesWebhookRotate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesWebhookRotateOutcome {
+    open class func strategiesWebhookRotate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StrategiesWebhookRotateOutcome {
         return try await strategiesWebhookRotateWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -829,7 +829,7 @@ open class StrategiesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesWebhookRotateOutcome> 
      */
-    open class func strategiesWebhookRotateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<StrategiesWebhookRotateOutcome> {
+    open class func strategiesWebhookRotateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StrategiesWebhookRotateOutcome> {
         var localVariablePath = "/v1/strategies/{id}/rotate-webhook"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

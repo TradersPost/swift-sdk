@@ -3,7 +3,7 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-import TradersPostGenerated
+import TradersPost
 
 private let token = "contract-test-token"
 
@@ -22,8 +22,8 @@ final class ContractTests: XCTestCase {
         return url
     }
 
-    private func configuration(_ base: String, token: String) -> TradersPostGeneratedAPIConfiguration {
-        TradersPostGeneratedAPIConfiguration(basePath: base, customHeaders: ["Authorization": "Bearer " + token])
+    private func configuration(_ base: String, token: String) -> TradersPostAPIConfiguration {
+        TradersPostAPIConfiguration(token: token, basePath: base)
     }
 
     private func mock(_ base: String, _ path: String) async throws -> Data {
@@ -76,6 +76,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(seen.first?.path, "/v1/strategies/" + id.uuidString + "/enable")
         XCTAssertEqual(seen.first?.headers["idempotency-key"], "key-123")
         XCTAssertEqual(seen.first?.headers["authorization"], "Bearer " + token)
+        XCTAssertTrue(seen.first?.headers["user-agent"]?.hasPrefix("traderspost-swift/") == true)
     }
 
     func testStrategiesEnableDryRunAnswersThePreviewedOutcome() async throws {

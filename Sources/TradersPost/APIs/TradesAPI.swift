@@ -18,7 +18,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesApproveOutcome
      */
-    open class func tradesApprove(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesApproveOutcome {
+    open class func tradesApprove(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesApproveOutcome {
         return try await tradesApproveWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -39,7 +39,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesApproveOutcome> 
      */
-    open class func tradesApproveWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesApproveOutcome> {
+    open class func tradesApproveWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesApproveOutcome> {
         var localVariablePath = "/v1/trades/{id}/approve"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -71,7 +71,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Trade
      */
-    open class func tradesGet(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> Trade {
+    open class func tradesGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Trade {
         return try await tradesGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -90,7 +90,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Trade> 
      */
-    open class func tradesGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<Trade> {
+    open class func tradesGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Trade> {
         var localVariablePath = "/v1/trades/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -132,7 +132,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradeList
      */
-    open class func tradesList(id: UUID? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, subscriptionId: UUID? = nil, signalId: UUID? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradeList {
+    open class func tradesList(id: UUID? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, subscriptionId: UUID? = nil, signalId: UUID? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradeList {
         return try await tradesListWithRequestBuilder(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -165,7 +165,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradeList> 
      */
-    open class func tradesListWithRequestBuilder(id: UUID? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, subscriptionId: UUID? = nil, signalId: UUID? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradeList> {
+    open class func tradesListWithRequestBuilder(id: UUID? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, subscriptionId: UUID? = nil, signalId: UUID? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradeList> {
         let localVariablePath = "/v1/trades"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -210,7 +210,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesMarkReadOutcome
      */
-    open class func tradesMarkRead(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesMarkReadOutcome {
+    open class func tradesMarkRead(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesMarkReadOutcome {
         return try await tradesMarkReadWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -231,7 +231,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesMarkReadOutcome> 
      */
-    open class func tradesMarkReadWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesMarkReadOutcome> {
+    open class func tradesMarkReadWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesMarkReadOutcome> {
         var localVariablePath = "/v1/trades/{id}/mark-read"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -265,7 +265,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesRejectOutcome
      */
-    open class func tradesReject(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesRejectOutcome {
+    open class func tradesReject(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesRejectOutcome {
         return try await tradesRejectWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -286,7 +286,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesRejectOutcome> 
      */
-    open class func tradesRejectWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesRejectOutcome> {
+    open class func tradesRejectWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesRejectOutcome> {
         var localVariablePath = "/v1/trades/{id}/reject"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -320,7 +320,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesRetryOutcome
      */
-    open class func tradesRetry(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesRetryOutcome {
+    open class func tradesRetry(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesRetryOutcome {
         return try await tradesRetryWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -341,7 +341,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesRetryOutcome> 
      */
-    open class func tradesRetryWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesRetryOutcome> {
+    open class func tradesRetryWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesRetryOutcome> {
         var localVariablePath = "/v1/trades/{id}/retry"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -375,7 +375,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesUnqueueOutcome
      */
-    open class func tradesUnqueue(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesUnqueueOutcome {
+    open class func tradesUnqueue(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesUnqueueOutcome {
         return try await tradesUnqueueWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -396,7 +396,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesUnqueueOutcome> 
      */
-    open class func tradesUnqueueWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesUnqueueOutcome> {
+    open class func tradesUnqueueWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesUnqueueOutcome> {
         var localVariablePath = "/v1/trades/{id}/unqueue"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -431,7 +431,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TradesUpdateOutcome
      */
-    open class func tradesUpdate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateTradeInput: UpdateTradeInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> TradesUpdateOutcome {
+    open class func tradesUpdate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateTradeInput: UpdateTradeInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TradesUpdateOutcome {
         return try await tradesUpdateWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateTradeInput: updateTradeInput, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -453,7 +453,7 @@ open class TradesAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TradesUpdateOutcome> 
      */
-    open class func tradesUpdateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateTradeInput: UpdateTradeInput? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<TradesUpdateOutcome> {
+    open class func tradesUpdateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateTradeInput: UpdateTradeInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TradesUpdateOutcome> {
         var localVariablePath = "/v1/trades/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

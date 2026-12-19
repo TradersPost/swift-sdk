@@ -1,8 +1,8 @@
 import Foundation
-import TradersPostGenerated
+import TradersPost
 
 let token = ProcessInfo.processInfo.environment["TRADERSPOST_TOKEN"] ?? ""
-let configuration = TradersPostGeneratedAPIConfiguration(customHeaders: ["Authorization": "Bearer \(token)"])
+let configuration = TradersPostAPIConfiguration(token: token)
 
 let strategies = try await StrategiesAPI.strategiesList(owned: true, apiConfiguration: configuration)
 print(strategies)

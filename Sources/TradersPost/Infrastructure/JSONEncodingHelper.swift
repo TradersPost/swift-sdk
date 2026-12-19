@@ -9,7 +9,7 @@ import Foundation
 
 open class JSONEncodingHelper {
 
-    static let encodingErrorParameterKey = "TradersPostGenerated.RequestBuilderError"
+    static let encodingErrorParameterKey = "TradersPost.RequestBuilderError"
 
     open class func encodingParameters<T: Encodable>(forEncodableObject encodableObj: T?, codableHelper: CodableHelper) -> [String: any Sendable]? {
         var params: [String: any Sendable]?

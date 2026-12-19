@@ -9,7 +9,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-open class TradersPostGeneratedAPIConfiguration: @unchecked Sendable {
+open class TradersPostAPIConfiguration: @unchecked Sendable {
 
     // MARK: - Private state
 
@@ -95,7 +95,7 @@ open class TradersPostGeneratedAPIConfiguration: @unchecked Sendable {
         ))
     }
 
-    public static let shared = TradersPostGeneratedAPIConfiguration()
+    public static let shared = TradersPostAPIConfiguration()
 }
 
 open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
@@ -107,7 +107,7 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
     public let URLString: String
     public let requestTask: RequestTask = RequestTask()
     public let requiresAuthentication: Bool
-    public let apiConfiguration: TradersPostGeneratedAPIConfiguration
+    public let apiConfiguration: TradersPostAPIConfiguration
 
     // MARK: - Private mutable state
 
@@ -145,7 +145,7 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         parameters: [String: any Sendable]?,
         headers: [String: String] = [:],
         requiresAuthentication: Bool,
-        apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared
+        apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared
     ) {
         self.method = method
         self.URLString = URLString

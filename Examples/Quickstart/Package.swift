@@ -17,7 +17,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Quickstart",
-            dependencies: [.product(name: "TradersPostGenerated", package: parent)],
+            dependencies: [.product(name: "TradersPost", package: parent)],
             path: "Sources/Quickstart"
         ),
     ],

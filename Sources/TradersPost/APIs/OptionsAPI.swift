@@ -19,7 +19,7 @@ open class OptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: OptionExpirations
      */
-    open class func connectionAccountsOptionsExpirationsList(id: UUID, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> OptionExpirations {
+    open class func connectionAccountsOptionsExpirationsList(id: UUID, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> OptionExpirations {
         return try await connectionAccountsOptionsExpirationsListWithRequestBuilder(id: id, symbol: symbol, expirationType: expirationType, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -41,7 +41,7 @@ open class OptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<OptionExpirations> 
      */
-    open class func connectionAccountsOptionsExpirationsListWithRequestBuilder(id: UUID, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<OptionExpirations> {
+    open class func connectionAccountsOptionsExpirationsListWithRequestBuilder(id: UUID, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<OptionExpirations> {
         var localVariablePath = "/v1/connection-accounts/{id}/options/expirations"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -81,7 +81,7 @@ open class OptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: OptionStrikes
      */
-    open class func connectionAccountsOptionsStrikesList(id: UUID, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) async throws(ErrorResponse) -> OptionStrikes {
+    open class func connectionAccountsOptionsStrikesList(id: UUID, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> OptionStrikes {
         return try await connectionAccountsOptionsStrikesListWithRequestBuilder(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -106,7 +106,7 @@ open class OptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<OptionStrikes> 
      */
-    open class func connectionAccountsOptionsStrikesListWithRequestBuilder(id: UUID, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostGeneratedAPIConfiguration = TradersPostGeneratedAPIConfiguration.shared) -> RequestBuilder<OptionStrikes> {
+    open class func connectionAccountsOptionsStrikesListWithRequestBuilder(id: UUID, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<OptionStrikes> {
         var localVariablePath = "/v1/connection-accounts/{id}/options/strikes"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
