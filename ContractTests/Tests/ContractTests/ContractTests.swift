@@ -22,8 +22,8 @@ final class ContractTests: XCTestCase {
         return url
     }
 
-    private func configuration(_ base: String, token: String) -> TradersPostAPIConfiguration {
-        TradersPostAPIConfiguration(token: token, basePath: base)
+    private func client(_ base: String, token: String) -> TradersPostClient {
+        TradersPostClient(token: token, basePath: base)
     }
 
     private func mock(_ base: String, _ path: String) async throws -> Data {
@@ -34,7 +34,7 @@ final class ContractTests: XCTestCase {
     func testAccountGetWithTheRightTokenParsesTheAccount() async throws {
         let base = try baseURL()
 
-        let account = try await AccountAPI.accountGet(apiConfiguration: configuration(base, token: token))
+        let account = try await client(base, token: token).account.get()
 
         XCTAssertEqual(account.id, "9a4c2e17-3d58-4b60-a1f9-7c0e5d8b3a26")
         XCTAssertEqual(account.name, "Wage Capital")
@@ -46,7 +46,7 @@ final class ContractTests: XCTestCase {
         let base = try baseURL()
 
         do {
-            _ = try await AccountAPI.accountGet(apiConfiguration: configuration(base, token: "wrong-token"))
+            _ = try await client(base, token: "wrong-token").account.get()
             XCTFail("expected an ErrorResponse")
         } catch {
             guard case let .error(status, data, _, _) = error else { return XCTFail("unexpected error \(error)") }
@@ -60,10 +60,10 @@ final class ContractTests: XCTestCase {
     func testStrategiesEnableSendsTheIdempotencyKeyAndParsesTheOutcome() async throws {
         let base = try baseURL()
         _ = try await mock(base, "/__reset")
-        // The generated method takes a UUID for the strategy id, so the mock is called with one instead of `strat-1`.
+        // The method takes a UUID for the strategy id, so the mock is called with one instead of `strat-1`.
         let id = UUID(uuidString: "5d0a3c7e-1b2f-4e8a-9c64-0f7a2b1d3e55")!
 
-        let outcome = try await StrategiesAPI.strategiesEnable(id: id, idempotencyKey: "key-123", apiConfiguration: configuration(base, token: token))
+        let outcome = try await client(base, token: token).strategies.enable(id: id, idempotencyKey: "key-123")
 
         guard case let .typeStrategiesEnableWritten(written) = outcome else { return XCTFail("unexpected outcome \(outcome)") }
         XCTAssertFalse(written.dryRun)
@@ -84,7 +84,7 @@ final class ContractTests: XCTestCase {
         _ = try await mock(base, "/__reset")
         let id = UUID(uuidString: "5d0a3c7e-1b2f-4e8a-9c64-0f7a2b1d3e55")!
 
-        let outcome = try await StrategiesAPI.strategiesEnable(id: id, dryRun: true, apiConfiguration: configuration(base, token: token))
+        let outcome = try await client(base, token: token).strategies.enable(id: id, dryRun: true)
 
         guard case let .typeStrategiesEnablePreviewed(previewed) = outcome else { return XCTFail("unexpected outcome \(outcome)") }
         XCTAssertTrue(previewed.dryRun)

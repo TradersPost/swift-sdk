@@ -13,9 +13,9 @@ open class AccountAPI {
      Get the account
      
      - parameter apiConfiguration: The configuration for the http request.
-     - returns: Account
+     - returns: AccountDetails
      */
-    open class func accountGet(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Account {
+    open class func accountGet(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> AccountDetails {
         return try await accountGetWithRequestBuilder(apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -31,9 +31,9 @@ open class AccountAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
      - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<Account> 
+     - returns: RequestBuilder<AccountDetails> 
      */
-    open class func accountGetWithRequestBuilder(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Account> {
+    open class func accountGetWithRequestBuilder(apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<AccountDetails> {
         let localVariablePath = "/v1/account"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -46,7 +46,7 @@ open class AccountAPI {
 
         let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
 
-        let localVariableRequestBuilder: RequestBuilder<Account>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+        let localVariableRequestBuilder: RequestBuilder<AccountDetails>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
         return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
     }

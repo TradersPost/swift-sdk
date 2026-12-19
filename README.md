@@ -35,15 +35,23 @@ import Foundation
 import TradersPost
 
 let token = ProcessInfo.processInfo.environment["TRADERSPOST_TOKEN"] ?? ""
-let configuration = TradersPostAPIConfiguration(token: token)
+let client = TradersPostClient(token: token)
 
-let strategies = try await StrategiesAPI.strategiesList(owned: true, apiConfiguration: configuration)
+let strategies = try await client.strategies.list(owned: true)
 print(strategies)
 ```
 
-## Generated client
+## The client
 
-This SDK is the code OpenAPI Generator writes from the API description, as it is: one class or module per tag of the API (`strategies`, `orders`, `connection-accounts`) with one method per operation. It does not retry, paginate or add an `Idempotency-Key` for you: send the header on a write you may repeat (see the API's idempotency rules) and pass `next_cursor` back as `cursor` to read the next page.
+`TradersPostClient(token:)` is the entry point (a second argument, `basePath:`, points it at another host). It has one property per group of the API (`account`, `strategies`, `orders`, `connectionAccounts`, ...) with one method per operation, named for what it does:
+
+```swift
+let account = try await client.account.get()
+let order = try await client.orders.create(...)
+let enabled = try await client.strategies.enable(id: id, dryRun: true)
+```
+
+Requests and responses are the models of the module (`Account`, `StrategyList`, ...), and a failed call throws an `ErrorResponse` (`.error(status, data, response, error)`; `data` is the `application/problem+json` body). The SDK does not retry, paginate or add an `Idempotency-Key` for you: send the header on a write you may repeat (see the API's idempotency rules) and pass `next_cursor` back as `cursor` to read the next page.
 
 ## Safe trading
 

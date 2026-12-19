@@ -76,9 +76,9 @@ open class QuotesAPI {
      - parameter assetClass: (query) Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol. (optional)
      - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
      - parameter apiConfiguration: The configuration for the http request.
-     - returns: Quotes
+     - returns: QuoteList
      */
-    open class func connectionAccountsQuotesList(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Quotes {
+    open class func connectionAccountsQuotesList(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> QuoteList {
         return try await connectionAccountsQuotesListWithRequestBuilder(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
@@ -98,9 +98,9 @@ open class QuotesAPI {
      - parameter assetClass: (query) Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol. (optional)
      - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
      - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<Quotes> 
+     - returns: RequestBuilder<QuoteList> 
      */
-    open class func connectionAccountsQuotesListWithRequestBuilder(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Quotes> {
+    open class func connectionAccountsQuotesListWithRequestBuilder(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<QuoteList> {
         var localVariablePath = "/v1/connection-accounts/{id}/quotes"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -122,7 +122,7 @@ open class QuotesAPI {
 
         let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
 
-        let localVariableRequestBuilder: RequestBuilder<Quotes>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+        let localVariableRequestBuilder: RequestBuilder<QuoteList>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
         return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
     }
