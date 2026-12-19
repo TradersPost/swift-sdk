@@ -10,6 +10,103 @@ import Foundation
 open class SubscriptionsAPI {
 
     /**
+     Check a subscription before it goes live
+     
+     - parameter id: (path) The id of the subscription. 
+     - parameter checkLiveReadinessInput: (body)  (optional)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: LiveReadiness
+     */
+    open class func checkSubscriptionLiveReadiness(id: UUID, checkLiveReadinessInput: CheckLiveReadinessInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> LiveReadiness {
+        return try await checkSubscriptionLiveReadinessWithRequestBuilder(id: id, checkLiveReadinessInput: checkLiveReadinessInput, apiConfiguration: apiConfiguration).execute().body
+    }
+
+    /**
+     Check a subscription before it goes live
+     - POST /v1/subscriptions/{id}/live-readiness
+     - The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
+     - OAuth:
+       - type: oauth2
+       - name: oauth2
+     - Bearer Token:
+       - type: http
+       - name: bearerAuth
+     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
+     - parameter id: (path) The id of the subscription. 
+     - parameter checkLiveReadinessInput: (body)  (optional)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: RequestBuilder<LiveReadiness> 
+     */
+    open class func checkSubscriptionLiveReadinessWithRequestBuilder(id: UUID, checkLiveReadinessInput: CheckLiveReadinessInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<LiveReadiness> {
+        var localVariablePath = "/v1/subscriptions/{id}/live-readiness"
+        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
+        let localVariableURLString = apiConfiguration.basePath + localVariablePath
+        let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: checkLiveReadinessInput, codableHelper: apiConfiguration.codableHelper)
+
+        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+
+        let localVariableNillableHeaders: [String: (any Sendable)?] = [
+            "Content-Type": "application/json",
+        ]
+
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
+
+        let localVariableRequestBuilder: RequestBuilder<LiveReadiness>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+
+        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+    }
+
+    /**
+     Check the futures contracts of the subscriptions
+     
+     - parameter subscriptionId: (query) Only the tickers of this subscription. Left out, the tickers of every subscription of the account. (optional)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: TickerRolloverCheck
+     */
+    open class func checkSubscriptionTickerRollover(subscriptionId: UUID? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TickerRolloverCheck {
+        return try await checkSubscriptionTickerRolloverWithRequestBuilder(subscriptionId: subscriptionId, apiConfiguration: apiConfiguration).execute().body
+    }
+
+    /**
+     Check the futures contracts of the subscriptions
+     - GET /v1/subscriptions/ticker-rollover
+     - Compares the futures contracts the subscriptions trade to the platform's front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
+     - OAuth:
+       - type: oauth2
+       - name: oauth2
+     - Bearer Token:
+       - type: http
+       - name: bearerAuth
+     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
+     - parameter subscriptionId: (query) Only the tickers of this subscription. Left out, the tickers of every subscription of the account. (optional)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: RequestBuilder<TickerRolloverCheck> 
+     */
+    open class func checkSubscriptionTickerRolloverWithRequestBuilder(subscriptionId: UUID? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TickerRolloverCheck> {
+        let localVariablePath = "/v1/subscriptions/ticker-rollover"
+        let localVariableURLString = apiConfiguration.basePath + localVariablePath
+        let localVariableParameters: [String: any Sendable]? = nil
+
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
+            "subscription_id": (wrappedValue: subscriptionId?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+        ]
+        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+
+        let localVariableNillableHeaders: [String: (any Sendable)?] = [
+            :
+        ]
+
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
+
+        let localVariableRequestBuilder: RequestBuilder<TickerRolloverCheck>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+
+        return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+    }
+
+    /**
      Create a subscription
      
      - parameter createSubscriptionInput: (body)  
@@ -18,8 +115,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsCreatePreviewed
      */
-    open class func subscriptionsCreate(createSubscriptionInput: CreateSubscriptionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsCreatePreviewed {
-        return try await subscriptionsCreateWithRequestBuilder(createSubscriptionInput: createSubscriptionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func createSubscription(createSubscriptionInput: CreateSubscriptionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsCreatePreviewed {
+        return try await createSubscriptionWithRequestBuilder(createSubscriptionInput: createSubscriptionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -39,7 +136,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsCreatePreviewed> 
      */
-    open class func subscriptionsCreateWithRequestBuilder(createSubscriptionInput: CreateSubscriptionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsCreatePreviewed> {
+    open class func createSubscriptionWithRequestBuilder(createSubscriptionInput: CreateSubscriptionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsCreatePreviewed> {
         let localVariablePath = "/v1/subscriptions"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: createSubscriptionInput, codableHelper: apiConfiguration.codableHelper)
@@ -71,8 +168,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsDeleteOutcome
      */
-    open class func subscriptionsDelete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDeleteOutcome {
-        return try await subscriptionsDeleteWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func deleteSubscription(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDeleteOutcome {
+        return try await deleteSubscriptionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -92,7 +189,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsDeleteOutcome> 
      */
-    open class func subscriptionsDeleteWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDeleteOutcome> {
+    open class func deleteSubscriptionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDeleteOutcome> {
         var localVariablePath = "/v1/subscriptions/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -126,8 +223,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsDeleteManyOutcome
      */
-    open class func subscriptionsDeleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDeleteManyOutcome {
-        return try await subscriptionsDeleteManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func deleteSubscriptions(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDeleteManyOutcome {
+        return try await deleteSubscriptionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -147,7 +244,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsDeleteManyOutcome> 
      */
-    open class func subscriptionsDeleteManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDeleteManyOutcome> {
+    open class func deleteSubscriptionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDeleteManyOutcome> {
         let localVariablePath = "/v1/subscriptions/delete"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -179,8 +276,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsDisableOutcome
      */
-    open class func subscriptionsDisable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDisableOutcome {
-        return try await subscriptionsDisableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func disableSubscription(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDisableOutcome {
+        return try await disableSubscriptionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -200,7 +297,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsDisableOutcome> 
      */
-    open class func subscriptionsDisableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDisableOutcome> {
+    open class func disableSubscriptionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDisableOutcome> {
         var localVariablePath = "/v1/subscriptions/{id}/disable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -234,8 +331,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsDisableManyOutcome
      */
-    open class func subscriptionsDisableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDisableManyOutcome {
-        return try await subscriptionsDisableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func disableSubscriptions(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsDisableManyOutcome {
+        return try await disableSubscriptionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -255,7 +352,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsDisableManyOutcome> 
      */
-    open class func subscriptionsDisableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDisableManyOutcome> {
+    open class func disableSubscriptionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsDisableManyOutcome> {
         let localVariablePath = "/v1/subscriptions/disable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -287,8 +384,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsEnableOutcome
      */
-    open class func subscriptionsEnable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsEnableOutcome {
-        return try await subscriptionsEnableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func enableSubscription(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsEnableOutcome {
+        return try await enableSubscriptionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -308,7 +405,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsEnableOutcome> 
      */
-    open class func subscriptionsEnableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsEnableOutcome> {
+    open class func enableSubscriptionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsEnableOutcome> {
         var localVariablePath = "/v1/subscriptions/{id}/enable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -342,8 +439,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsEnableManyOutcome
      */
-    open class func subscriptionsEnableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsEnableManyOutcome {
-        return try await subscriptionsEnableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func enableSubscriptions(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsEnableManyOutcome {
+        return try await enableSubscriptionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -363,7 +460,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsEnableManyOutcome> 
      */
-    open class func subscriptionsEnableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsEnableManyOutcome> {
+    open class func enableSubscriptionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsEnableManyOutcome> {
         let localVariablePath = "/v1/subscriptions/enable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -393,8 +490,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Subscription
      */
-    open class func subscriptionsGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Subscription {
-        return try await subscriptionsGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
+    open class func getSubscription(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Subscription {
+        return try await getSubscriptionWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -412,7 +509,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Subscription> 
      */
-    open class func subscriptionsGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Subscription> {
+    open class func getSubscriptionWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Subscription> {
         var localVariablePath = "/v1/subscriptions/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -452,8 +549,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionList
      */
-    open class func subscriptionsList(name: String? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: TickerAssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionList {
-        return try await subscriptionsListWithRequestBuilder(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listSubscriptions(name: String? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: TickerAssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionList {
+        return try await listSubscriptionsWithRequestBuilder(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -483,7 +580,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionList> 
      */
-    open class func subscriptionsListWithRequestBuilder(name: String? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: TickerAssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionList> {
+    open class func listSubscriptionsWithRequestBuilder(name: String? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: TickerAssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionList> {
         let localVariablePath = "/v1/subscriptions"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -518,103 +615,6 @@ open class SubscriptionsAPI {
     }
 
     /**
-     Check a subscription before it goes live
-     
-     - parameter id: (path) The id of the subscription. 
-     - parameter checkLiveReadinessInput: (body)  (optional)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: LiveReadiness
-     */
-    open class func subscriptionsLiveReadinessCheck(id: UUID, checkLiveReadinessInput: CheckLiveReadinessInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> LiveReadiness {
-        return try await subscriptionsLiveReadinessCheckWithRequestBuilder(id: id, checkLiveReadinessInput: checkLiveReadinessInput, apiConfiguration: apiConfiguration).execute().body
-    }
-
-    /**
-     Check a subscription before it goes live
-     - POST /v1/subscriptions/{id}/live-readiness
-     - The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
-     - OAuth:
-       - type: oauth2
-       - name: oauth2
-     - Bearer Token:
-       - type: http
-       - name: bearerAuth
-     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
-     - parameter id: (path) The id of the subscription. 
-     - parameter checkLiveReadinessInput: (body)  (optional)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<LiveReadiness> 
-     */
-    open class func subscriptionsLiveReadinessCheckWithRequestBuilder(id: UUID, checkLiveReadinessInput: CheckLiveReadinessInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<LiveReadiness> {
-        var localVariablePath = "/v1/subscriptions/{id}/live-readiness"
-        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
-        let localVariableURLString = apiConfiguration.basePath + localVariablePath
-        let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: checkLiveReadinessInput, codableHelper: apiConfiguration.codableHelper)
-
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
-
-        let localVariableNillableHeaders: [String: (any Sendable)?] = [
-            "Content-Type": "application/json",
-        ]
-
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
-
-        let localVariableRequestBuilder: RequestBuilder<LiveReadiness>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
-
-        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
-    }
-
-    /**
-     Check the futures contracts of the subscriptions
-     
-     - parameter subscriptionId: (query) Only the tickers of this subscription. Left out, the tickers of every subscription of the account. (optional)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: TickerRolloverCheck
-     */
-    open class func subscriptionsTickerRolloverCheck(subscriptionId: UUID? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TickerRolloverCheck {
-        return try await subscriptionsTickerRolloverCheckWithRequestBuilder(subscriptionId: subscriptionId, apiConfiguration: apiConfiguration).execute().body
-    }
-
-    /**
-     Check the futures contracts of the subscriptions
-     - GET /v1/subscriptions/ticker-rollover
-     - Compares the futures contracts the subscriptions trade to the platform's front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
-     - OAuth:
-       - type: oauth2
-       - name: oauth2
-     - Bearer Token:
-       - type: http
-       - name: bearerAuth
-     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
-     - parameter subscriptionId: (query) Only the tickers of this subscription. Left out, the tickers of every subscription of the account. (optional)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<TickerRolloverCheck> 
-     */
-    open class func subscriptionsTickerRolloverCheckWithRequestBuilder(subscriptionId: UUID? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TickerRolloverCheck> {
-        let localVariablePath = "/v1/subscriptions/ticker-rollover"
-        let localVariableURLString = apiConfiguration.basePath + localVariablePath
-        let localVariableParameters: [String: any Sendable]? = nil
-
-        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
-        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
-            "subscription_id": (wrappedValue: subscriptionId?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-        ]
-        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
-
-        let localVariableNillableHeaders: [String: (any Sendable)?] = [
-            :
-        ]
-
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
-
-        let localVariableRequestBuilder: RequestBuilder<TickerRolloverCheck>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
-
-        return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
-    }
-
-    /**
      Update a subscription
      
      - parameter id: (path) The id of the subscription. 
@@ -624,8 +624,8 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SubscriptionsUpdateOutcome
      */
-    open class func subscriptionsUpdate(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateSubscriptionInput: UpdateSubscriptionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsUpdateOutcome {
-        return try await subscriptionsUpdateWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateSubscriptionInput: updateSubscriptionInput, apiConfiguration: apiConfiguration).execute().body
+    open class func updateSubscription(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateSubscriptionInput: UpdateSubscriptionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SubscriptionsUpdateOutcome {
+        return try await updateSubscriptionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateSubscriptionInput: updateSubscriptionInput, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -646,7 +646,7 @@ open class SubscriptionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SubscriptionsUpdateOutcome> 
      */
-    open class func subscriptionsUpdateWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateSubscriptionInput: UpdateSubscriptionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsUpdateOutcome> {
+    open class func updateSubscriptionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateSubscriptionInput: UpdateSubscriptionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SubscriptionsUpdateOutcome> {
         var localVariablePath = "/v1/subscriptions/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

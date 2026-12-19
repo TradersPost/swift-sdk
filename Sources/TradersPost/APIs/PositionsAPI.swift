@@ -10,6 +10,70 @@ import Foundation
 open class PositionsAPI {
 
     /**
+     Close every position of a connection account
+     
+     - parameter id: (path) The id of the connection account. 
+     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
+     - parameter symbols: (query) Only the open positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
+     - parameter assetClasses: (query) Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: ConnectionAccountsPositionsCloseAllOutcome
+     */
+    open class func closeAllConnectionAccountPositions(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseAllOutcome {
+        return try await closeAllConnectionAccountPositionsWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    }
+
+    /**
+     Close every position of a connection account
+     - DELETE /v1/connection-accounts/{id}/positions
+     - Closes every open position of the account, or only the positions in the `symbols` and `asset_classes` you name (both given: a position must match both; a list that is sent but empty is a 422, never read as every position; a filter that matches no open position closes nothing and answers `applied`), by sending a market exit order to the broker for each, as the close-all of the positions page does. A broker with one call that closes everything gets that one call when no filter is sent, whatever the number of positions. Any other broker is sent one request per position, all started together before any answer is read, and more than 5 matching positions is a 422 `too_many_positions` with nothing sent: send `symbols` to close fewer at a time (a dry run is refused the same way). A close-everything call at a broker with the one call is a 409 `position_close_in_progress`, with nothing sent, when another request is closing one of the positions at the moment. It answers with the exit orders sent in `closed` and the positions that got none in `failed`; a position the broker refuses, or a request that fails, does not stop the rest. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. **It is never retried.** Whatever the failure was after the requests started, the key stays used, and the same key is then refused with 409: read the orders and positions first. A position in `failed` with `may_have_been_sent` false got no exit order and is still open; with `may_have_been_sent` true the request failed and its exit order may still have been placed, so read the orders before closing it again with `DELETE /v1/connection-accounts/{id}/positions/{symbol}`. A position that another request is closing at the same moment gets no exit order from this one and is listed in `failed` with `may_have_been_sent` true, as the other close may place one. If an error stops the close half way the answer is still 200 with `stopped` true: `closed` holds the exit orders sent, `unknown_symbols` the symbols whose exit order may have been placed and `not_attempted_symbols` those never tried; the key stays used. An exit order the broker accepted is not a fill: read the orders and positions to confirm. With `dry_run=true` it lists the positions a close would act on and sends nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     - OAuth:
+       - type: oauth2
+       - name: oauth2
+     - Bearer Token:
+       - type: http
+       - name: bearerAuth
+     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
+     - parameter id: (path) The id of the connection account. 
+     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
+     - parameter symbols: (query) Only the open positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
+     - parameter assetClasses: (query) Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> 
+     */
+    open class func closeAllConnectionAccountPositionsWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> {
+        var localVariablePath = "/v1/connection-accounts/{id}/positions"
+        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
+        let localVariableURLString = apiConfiguration.basePath + localVariablePath
+        let localVariableParameters: [String: any Sendable]? = nil
+
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
+            "mode": (wrappedValue: mode?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "symbols": (wrappedValue: symbols?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "asset_classes": (wrappedValue: assetClasses?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+        ]
+        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+
+        let localVariableNillableHeaders: [String: (any Sendable)?] = [
+            "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
+        ]
+
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
+
+        let localVariableRequestBuilder: RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+
+        return localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+    }
+
+    /**
      Close a position of a connection account
      
      - parameter id: (path) The id of the connection account. 
@@ -21,8 +85,8 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsPositionsCloseOutcome
      */
-    open class func connectionAccountsPositionsClose(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseOutcome {
-        return try await connectionAccountsPositionsCloseWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func closeConnectionAccountPosition(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseOutcome {
+        return try await closeConnectionAccountPositionWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -45,7 +109,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsPositionsCloseOutcome> 
      */
-    open class func connectionAccountsPositionsCloseWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseOutcome> {
+    open class func closeConnectionAccountPositionWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions/{symbol}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -76,70 +140,6 @@ open class PositionsAPI {
     }
 
     /**
-     Close every position of a connection account
-     
-     - parameter id: (path) The id of the connection account. 
-     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
-     - parameter symbols: (query) Only the open positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
-     - parameter assetClasses: (query) Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: ConnectionAccountsPositionsCloseAllOutcome
-     */
-    open class func connectionAccountsPositionsCloseAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseAllOutcome {
-        return try await connectionAccountsPositionsCloseAllWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
-    }
-
-    /**
-     Close every position of a connection account
-     - DELETE /v1/connection-accounts/{id}/positions
-     - Closes every open position of the account, or only the positions in the `symbols` and `asset_classes` you name (both given: a position must match both; a list that is sent but empty is a 422, never read as every position; a filter that matches no open position closes nothing and answers `applied`), by sending a market exit order to the broker for each, as the close-all of the positions page does. A broker with one call that closes everything gets that one call when no filter is sent, whatever the number of positions. Any other broker is sent one request per position, all started together before any answer is read, and more than 5 matching positions is a 422 `too_many_positions` with nothing sent: send `symbols` to close fewer at a time (a dry run is refused the same way). A close-everything call at a broker with the one call is a 409 `position_close_in_progress`, with nothing sent, when another request is closing one of the positions at the moment. It answers with the exit orders sent in `closed` and the positions that got none in `failed`; a position the broker refuses, or a request that fails, does not stop the rest. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. **It is never retried.** Whatever the failure was after the requests started, the key stays used, and the same key is then refused with 409: read the orders and positions first. A position in `failed` with `may_have_been_sent` false got no exit order and is still open; with `may_have_been_sent` true the request failed and its exit order may still have been placed, so read the orders before closing it again with `DELETE /v1/connection-accounts/{id}/positions/{symbol}`. A position that another request is closing at the same moment gets no exit order from this one and is listed in `failed` with `may_have_been_sent` true, as the other close may place one. If an error stops the close half way the answer is still 200 with `stopped` true: `closed` holds the exit orders sent, `unknown_symbols` the symbols whose exit order may have been placed and `not_attempted_symbols` those never tried; the key stays used. An exit order the broker accepted is not a fill: read the orders and positions to confirm. With `dry_run=true` it lists the positions a close would act on and sends nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     - OAuth:
-       - type: oauth2
-       - name: oauth2
-     - Bearer Token:
-       - type: http
-       - name: bearerAuth
-     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
-     - parameter id: (path) The id of the connection account. 
-     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
-     - parameter symbols: (query) Only the open positions in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
-     - parameter assetClasses: (query) Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> 
-     */
-    open class func connectionAccountsPositionsCloseAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome> {
-        var localVariablePath = "/v1/connection-accounts/{id}/positions"
-        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
-        let localVariableURLString = apiConfiguration.basePath + localVariablePath
-        let localVariableParameters: [String: any Sendable]? = nil
-
-        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
-        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
-            "mode": (wrappedValue: mode?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "symbols": (wrappedValue: symbols?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "asset_classes": (wrappedValue: assetClasses?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-        ]
-        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
-
-        let localVariableNillableHeaders: [String: (any Sendable)?] = [
-            "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
-        ]
-
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
-
-        let localVariableRequestBuilder: RequestBuilder<ConnectionAccountsPositionsCloseAllOutcome>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
-
-        return localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
-    }
-
-    /**
      Get the position of a connection account in a symbol
      
      - parameter id: (path) The id of the connection account. 
@@ -149,8 +149,8 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Position
      */
-    open class func connectionAccountsPositionsGet(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Position {
-        return try await connectionAccountsPositionsGetWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: apiConfiguration).execute().body
+    open class func getConnectionAccountPosition(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Position {
+        return try await getConnectionAccountPositionWithRequestBuilder(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -171,7 +171,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Position> 
      */
-    open class func connectionAccountsPositionsGetWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Position> {
+    open class func getConnectionAccountPositionWithRequestBuilder(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Position> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions/{symbol}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -203,7 +203,7 @@ open class PositionsAPI {
     /**
      * enum for parameter quoteCurrency
      */
-    public enum QuoteCurrency_connectionAccountsPositionsList: String, Sendable, CaseIterable {
+    public enum QuoteCurrency_listConnectionAccountPositions: String, Sendable, CaseIterable {
         case dai = "DAI"
         case eur = "EUR"
         case gbp = "GBP"
@@ -261,8 +261,8 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: PositionList
      */
-    open class func connectionAccountsPositionsList(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> PositionList {
-        return try await connectionAccountsPositionsListWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listConnectionAccountPositions(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_listConnectionAccountPositions? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> PositionList {
+        return try await listConnectionAccountPositionsWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -286,7 +286,7 @@ open class PositionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<PositionList> 
      */
-    open class func connectionAccountsPositionsListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<PositionList> {
+    open class func listConnectionAccountPositionsWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency_listConnectionAccountPositions? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<PositionList> {
         var localVariablePath = "/v1/connection-accounts/{id}/positions"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""

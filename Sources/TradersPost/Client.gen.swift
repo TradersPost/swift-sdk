@@ -42,7 +42,7 @@ public final class TradersPostClient: Sendable {
 
         /// Get the account
         public func get() async throws(ErrorResponse) -> AccountDetails {
-            try await AccountAPI.accountGet(apiConfiguration: configuration)
+            try await AccountAPI.getAccount(apiConfiguration: configuration)
         }
     }
 
@@ -51,17 +51,17 @@ public final class TradersPostClient: Sendable {
 
         /// Get a broker
         public func get(id: String) async throws(ErrorResponse) -> Broker {
-            try await BrokersAPI.brokersGet(id: id, apiConfiguration: configuration)
+            try await BrokersAPI.getBroker(id: id, apiConfiguration: configuration)
         }
 
         /// Get what a broker supports
         public func getCapabilities(id: String, assetClass: AssetClass? = nil) async throws(ErrorResponse) -> BrokerCapabilities {
-            try await BrokersAPI.brokersCapabilitiesGet(id: id, assetClass: assetClass, apiConfiguration: configuration)
+            try await BrokersAPI.getBrokerCapabilities(id: id, assetClass: assetClass, apiConfiguration: configuration)
         }
 
         /// List brokers
         public func list(limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> BrokerList {
-            try await BrokersAPI.brokersList(limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await BrokersAPI.listBrokers(limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
     }
 
@@ -70,67 +70,67 @@ public final class TradersPostClient: Sendable {
 
         /// Delete a connection account
         public func delete(id: UUID, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsDeleteOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsDelete(id: id, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.deleteConnectionAccount(id: id, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete several connection accounts
         public func deleteMany(connectionAccountsInput: ConnectionAccountsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsDeleteManyOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsDeleteMany(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.deleteConnectionAccounts(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable a connection account
         public func disable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, connectionAccountModeBodyInput: ConnectionAccountModeBodyInput? = nil) async throws(ErrorResponse) -> ConnectionAccountsDisableOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsDisable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, connectionAccountModeBodyInput: connectionAccountModeBodyInput, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.disableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, connectionAccountModeBodyInput: connectionAccountModeBodyInput, apiConfiguration: configuration)
         }
 
         /// Disable several connection accounts
         public func disableMany(connectionAccountsInput: ConnectionAccountsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsDisableManyOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsDisableMany(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.disableConnectionAccounts(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable a connection account
         public func enable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, connectionAccountModeBodyInput: ConnectionAccountModeBodyInput? = nil) async throws(ErrorResponse) -> ConnectionAccountsEnableOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsEnable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, connectionAccountModeBodyInput: connectionAccountModeBodyInput, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.enableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, connectionAccountModeBodyInput: connectionAccountModeBodyInput, apiConfiguration: configuration)
         }
 
         /// Enable several connection accounts
         public func enableMany(connectionAccountsInput: ConnectionAccountsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsEnableManyOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsEnableMany(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.enableConnectionAccounts(connectionAccountsInput: connectionAccountsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get a connection account
         public func get(id: UUID, mode: TradingMode? = nil) async throws(ErrorResponse) -> ConnectionAccount {
-            try await ConnectionAccountsAPI.connectionAccountsGet(id: id, mode: mode, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.getConnectionAccount(id: id, mode: mode, apiConfiguration: configuration)
         }
 
         /// Get the broker account
         public func getBrokerAccount(id: UUID, mode: TradingMode? = nil) async throws(ErrorResponse) -> BrokerAccount {
-            try await ConnectionAccountsAPI.connectionAccountsBrokerAccountGet(id: id, mode: mode, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.getConnectionAccountBrokerAccount(id: id, mode: mode, apiConfiguration: configuration)
         }
 
         /// List connection accounts
         public func list(connectionId: UUID? = nil, mode: TradingMode? = nil, name: String? = nil, broker: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> ConnectionAccountList {
-            try await ConnectionAccountsAPI.connectionAccountsList(connectionId: connectionId, mode: mode, name: name, broker: broker, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.listConnectionAccounts(connectionId: connectionId, mode: mode, name: name, broker: broker, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Lock the entries of a connection account
         public func lock(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil) async throws(ErrorResponse) -> ConnectionAccountsLockOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsLock(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.lockConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: configuration)
         }
 
         /// Lock the entries of several connection accounts
         public func lockMany(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsLockManyOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsLockMany(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.lockConnectionAccounts(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Reset a TradersPost paper account
         public func reset(id: UUID, resetConnectionAccountInput: ResetConnectionAccountInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsResetOutcome {
-            try await ConnectionAccountsAPI.connectionAccountsReset(id: id, resetConnectionAccountInput: resetConnectionAccountInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.resetConnectionAccount(id: id, resetConnectionAccountInput: resetConnectionAccountInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Verify a connection account
         public func verify(id: UUID, mode: TradingMode? = nil, probe: Bool? = nil) async throws(ErrorResponse) -> ConnectionVerification {
-            try await ConnectionAccountsAPI.connectionAccountsVerify(id: id, mode: mode, probe: probe, apiConfiguration: configuration)
+            try await ConnectionAccountsAPI.verifyConnectionAccount(id: id, mode: mode, probe: probe, apiConfiguration: configuration)
         }
     }
 
@@ -139,57 +139,57 @@ public final class TradersPostClient: Sendable {
 
         /// Create a connection
         public func create(createConnectionInput: CreateConnectionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsCreatePreviewed {
-            try await ConnectionsAPI.connectionsCreate(createConnectionInput: createConnectionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.createConnection(createConnectionInput: createConnectionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete a broker connection
         public func delete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsDeleteOutcome {
-            try await ConnectionsAPI.connectionsDelete(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.deleteConnection(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete several broker connections
         public func deleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsDeleteManyOutcome {
-            try await ConnectionsAPI.connectionsDeleteMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.deleteConnections(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable a broker connection
         public func disable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsDisableOutcome {
-            try await ConnectionsAPI.connectionsDisable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.disableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable several broker connections
         public func disableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsDisableManyOutcome {
-            try await ConnectionsAPI.connectionsDisableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.disableConnections(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable a broker connection
         public func enable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsEnableOutcome {
-            try await ConnectionsAPI.connectionsEnable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.enableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable several broker connections
         public func enableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsEnableManyOutcome {
-            try await ConnectionsAPI.connectionsEnableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.enableConnections(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get a connection
         public func get(id: UUID) async throws(ErrorResponse) -> Connection {
-            try await ConnectionsAPI.connectionsGet(id: id, apiConfiguration: configuration)
+            try await ConnectionsAPI.getConnection(id: id, apiConfiguration: configuration)
         }
 
         /// List connections
         public func list(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> ConnectionList {
-            try await ConnectionsAPI.connectionsList(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await ConnectionsAPI.listConnections(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Lock the entries of a connection
         public func lock(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil) async throws(ErrorResponse) -> ConnectionsLockOutcome {
-            try await ConnectionsAPI.connectionsLock(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: configuration)
+            try await ConnectionsAPI.lockConnection(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: configuration)
         }
 
         /// Lock the entries of several connections
         public func lockMany(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionsLockManyOutcome {
-            try await ConnectionsAPI.connectionsLockMany(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await ConnectionsAPI.lockConnections(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
     }
 
@@ -198,12 +198,12 @@ public final class TradersPostClient: Sendable {
 
         /// List the option expirations of an underlying
         public func listExpirations(id: UUID, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil) async throws(ErrorResponse) -> OptionExpirations {
-            try await OptionsAPI.connectionAccountsOptionsExpirationsList(id: id, symbol: symbol, expirationType: expirationType, mode: mode, apiConfiguration: configuration)
+            try await OptionsAPI.listConnectionAccountOptionExpirations(id: id, symbol: symbol, expirationType: expirationType, mode: mode, apiConfiguration: configuration)
         }
 
         /// List the option strikes of an expiration
         public func listStrikes(id: UUID, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil) async throws(ErrorResponse) -> OptionStrikes {
-            try await OptionsAPI.connectionAccountsOptionsStrikesList(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, apiConfiguration: configuration)
+            try await OptionsAPI.listConnectionAccountOptionStrikes(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, apiConfiguration: configuration)
         }
     }
 
@@ -212,32 +212,32 @@ public final class TradersPostClient: Sendable {
 
         /// Cancel an order of a connection account
         public func cancel(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelOutcome {
-            try await OrdersAPI.connectionAccountsOrdersCancel(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await OrdersAPI.cancelConnectionAccountOrder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Cancel the open orders of a connection account
         public func cancelAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelAllOutcome {
-            try await OrdersAPI.connectionAccountsOrdersCancelAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await OrdersAPI.cancelAllConnectionAccountOrders(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Create an order
         public func create(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsOrdersCreatePreviewed {
-            try await OrdersAPI.connectionAccountsOrdersCreate(id: id, createOrderInput: createOrderInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await OrdersAPI.createConnectionAccountOrder(id: id, createOrderInput: createOrderInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get an order of a connection account
         public func get(id: UUID, orderId: String, mode: TradingMode? = nil) async throws(ErrorResponse) -> Order {
-            try await OrdersAPI.connectionAccountsOrdersGet(id: id, orderId: orderId, mode: mode, apiConfiguration: configuration)
+            try await OrdersAPI.getConnectionAccountOrder(id: id, orderId: orderId, mode: mode, apiConfiguration: configuration)
         }
 
         /// List the orders of a connection account
         public func list(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> OrderList {
-            try await OrdersAPI.connectionAccountsOrdersList(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await OrdersAPI.listConnectionAccountOrders(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Modify an open order
         public func modify(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil) async throws(ErrorResponse) -> ConnectionAccountsOrdersModifyOutcome {
-            try await OrdersAPI.connectionAccountsOrdersModify(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: dryRun, modifyOrderInput: modifyOrderInput, apiConfiguration: configuration)
+            try await OrdersAPI.modifyConnectionAccountOrder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: dryRun, modifyOrderInput: modifyOrderInput, apiConfiguration: configuration)
         }
     }
 
@@ -246,22 +246,22 @@ public final class TradersPostClient: Sendable {
 
         /// Close a position of a connection account
         public func close(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseOutcome {
-            try await PositionsAPI.connectionAccountsPositionsClose(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await PositionsAPI.closeConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Close every position of a connection account
         public func closeAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> ConnectionAccountsPositionsCloseAllOutcome {
-            try await PositionsAPI.connectionAccountsPositionsCloseAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await PositionsAPI.closeAllConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get the position of a connection account in a symbol
         public func get(id: UUID, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil) async throws(ErrorResponse) -> Position {
-            try await PositionsAPI.connectionAccountsPositionsGet(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: configuration)
+            try await PositionsAPI.getConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: configuration)
         }
 
         /// List the positions of a connection account
-        public func list(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: PositionsAPI.QuoteCurrency_connectionAccountsPositionsList? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> PositionList {
-            try await PositionsAPI.connectionAccountsPositionsList(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: configuration)
+        public func list(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: PositionsAPI.QuoteCurrency_listConnectionAccountPositions? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> PositionList {
+            try await PositionsAPI.listConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
     }
 
@@ -270,12 +270,12 @@ public final class TradersPostClient: Sendable {
 
         /// Get a quote
         public func get(id: UUID, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil) async throws(ErrorResponse) -> Quote {
-            try await QuotesAPI.connectionAccountsQuotesGet(id: id, symbol: symbol, assetClass: assetClass, mode: mode, apiConfiguration: configuration)
+            try await QuotesAPI.getConnectionAccountQuote(id: id, symbol: symbol, assetClass: assetClass, mode: mode, apiConfiguration: configuration)
         }
 
         /// Get quotes
         public func list(id: UUID, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil) async throws(ErrorResponse) -> QuoteList {
-            try await QuotesAPI.connectionAccountsQuotesList(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: configuration)
+            try await QuotesAPI.listConnectionAccountQuotes(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: configuration)
         }
     }
 
@@ -284,22 +284,22 @@ public final class TradersPostClient: Sendable {
 
         /// Build a signal alert
         public func build(buildSignalInput: BuildSignalInput) async throws(ErrorResponse) -> SignalBuild {
-            try await SignalsAPI.signalsBuild(buildSignalInput: buildSignalInput, apiConfiguration: configuration)
+            try await SignalsAPI.buildSignal(buildSignalInput: buildSignalInput, apiConfiguration: configuration)
         }
 
         /// Get a signal
         public func get(id: UUID) async throws(ErrorResponse) -> Signal {
-            try await SignalsAPI.signalsGet(id: id, apiConfiguration: configuration)
+            try await SignalsAPI.getSignal(id: id, apiConfiguration: configuration)
         }
 
         /// List signals
-        public func list(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: SignalsAPI.Status_signalsList? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> SignalList {
-            try await SignalsAPI.signalsList(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, apiConfiguration: configuration)
+        public func list(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: SignalsAPI.Status_listSignals? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> SignalList {
+            try await SignalsAPI.listSignals(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Submit a signal
         public func submit(submitSignalInput: SubmitSignalInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SignalsSubmitPreviewed {
-            try await SignalsAPI.signalsSubmit(submitSignalInput: submitSignalInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SignalsAPI.submitSignal(submitSignalInput: submitSignalInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
     }
 
@@ -308,77 +308,77 @@ public final class TradersPostClient: Sendable {
 
         /// Create a strategy
         public func create(createStrategyInput: CreateStrategyInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesCreatePreviewed {
-            try await StrategiesAPI.strategiesCreate(createStrategyInput: createStrategyInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.createStrategy(createStrategyInput: createStrategyInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete a strategy
         public func delete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesDeleteOutcome {
-            try await StrategiesAPI.strategiesDelete(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.deleteStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Remove access to a strategy
         public func deleteAccessMany(id: UUID, idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesAccessDeleteManyOutcome {
-            try await StrategiesAPI.strategiesAccessDeleteMany(id: id, idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.deleteStrategyAccesses(id: id, idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete several strategies
         public func deleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesDeleteManyOutcome {
-            try await StrategiesAPI.strategiesDeleteMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.deleteStrategies(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable a strategy
         public func disable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesDisableOutcome {
-            try await StrategiesAPI.strategiesDisable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.disableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable several strategies
         public func disableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesDisableManyOutcome {
-            try await StrategiesAPI.strategiesDisableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.disableStrategies(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable a strategy
         public func enable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesEnableOutcome {
-            try await StrategiesAPI.strategiesEnable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.enableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable several strategies
         public func enableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesEnableManyOutcome {
-            try await StrategiesAPI.strategiesEnableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.enableStrategies(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get a strategy
         public func get(id: UUID) async throws(ErrorResponse) -> Strategy {
-            try await StrategiesAPI.strategiesGet(id: id, apiConfiguration: configuration)
+            try await StrategiesAPI.getStrategy(id: id, apiConfiguration: configuration)
         }
 
         /// Get a strategy webhook address
         public func getWebhook(id: UUID) async throws(ErrorResponse) -> WebhookUrl {
-            try await StrategiesAPI.strategiesWebhookGet(id: id, apiConfiguration: configuration)
+            try await StrategiesAPI.getStrategyWebhook(id: id, apiConfiguration: configuration)
         }
 
         /// Give accounts access to a strategy
         public func grantAccess(id: UUID, grantStrategyAccessInput: GrantStrategyAccessInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesAccessGrantOutcome {
-            try await StrategiesAPI.strategiesAccessGrant(id: id, grantStrategyAccessInput: grantStrategyAccessInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.grantStrategyAccess(id: id, grantStrategyAccessInput: grantStrategyAccessInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// List strategies
-        public func list(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: StrategiesAPI.Visibility_strategiesList? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> StrategyList {
-            try await StrategiesAPI.strategiesList(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
+        public func list(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: UUID? = nil, allowAnyTicker: Bool? = nil, assetClass: TickerAssetClass? = nil, enabled: Bool? = nil, visibility: StrategiesAPI.Visibility_listStrategies? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> StrategyList {
+            try await StrategiesAPI.listStrategies(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// List the accounts that have access to a strategy
         public func listAccess(id: UUID, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> StrategyAccessList {
-            try await StrategiesAPI.strategiesAccessList(id: id, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await StrategiesAPI.listStrategyAccess(id: id, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Rotate a strategy webhook address
         public func rotateWebhook(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> StrategiesWebhookRotateOutcome {
-            try await StrategiesAPI.strategiesWebhookRotate(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await StrategiesAPI.rotateStrategyWebhook(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Update a strategy
         public func update(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateStrategyInput: UpdateStrategyInput? = nil) async throws(ErrorResponse) -> StrategiesUpdateOutcome {
-            try await StrategiesAPI.strategiesUpdate(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateStrategyInput: updateStrategyInput, apiConfiguration: configuration)
+            try await StrategiesAPI.updateStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateStrategyInput: updateStrategyInput, apiConfiguration: configuration)
         }
     }
 
@@ -387,7 +387,7 @@ public final class TradersPostClient: Sendable {
 
         /// Open a streaming session
         public func open(createStreamingSessionInput: CreateStreamingSessionInput? = nil) async throws(ErrorResponse) -> StreamingSession {
-            try await StreamingAPI.streamingSessionsCreate(createStreamingSessionInput: createStreamingSessionInput, apiConfiguration: configuration)
+            try await StreamingAPI.createStreamingSession(createStreamingSessionInput: createStreamingSessionInput, apiConfiguration: configuration)
         }
     }
 
@@ -396,62 +396,62 @@ public final class TradersPostClient: Sendable {
 
         /// Check a subscription before it goes live
         public func checkLiveReadiness(id: UUID, checkLiveReadinessInput: CheckLiveReadinessInput? = nil) async throws(ErrorResponse) -> LiveReadiness {
-            try await SubscriptionsAPI.subscriptionsLiveReadinessCheck(id: id, checkLiveReadinessInput: checkLiveReadinessInput, apiConfiguration: configuration)
+            try await SubscriptionsAPI.checkSubscriptionLiveReadiness(id: id, checkLiveReadinessInput: checkLiveReadinessInput, apiConfiguration: configuration)
         }
 
         /// Check the futures contracts of the subscriptions
         public func checkTickerRollover(subscriptionId: UUID? = nil) async throws(ErrorResponse) -> TickerRolloverCheck {
-            try await SubscriptionsAPI.subscriptionsTickerRolloverCheck(subscriptionId: subscriptionId, apiConfiguration: configuration)
+            try await SubscriptionsAPI.checkSubscriptionTickerRollover(subscriptionId: subscriptionId, apiConfiguration: configuration)
         }
 
         /// Create a subscription
         public func create(createSubscriptionInput: CreateSubscriptionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsCreatePreviewed {
-            try await SubscriptionsAPI.subscriptionsCreate(createSubscriptionInput: createSubscriptionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.createSubscription(createSubscriptionInput: createSubscriptionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete a subscription
         public func delete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsDeleteOutcome {
-            try await SubscriptionsAPI.subscriptionsDelete(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.deleteSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Delete several subscriptions
         public func deleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsDeleteManyOutcome {
-            try await SubscriptionsAPI.subscriptionsDeleteMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.deleteSubscriptions(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable a subscription
         public func disable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsDisableOutcome {
-            try await SubscriptionsAPI.subscriptionsDisable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.disableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Disable several subscriptions
         public func disableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsDisableManyOutcome {
-            try await SubscriptionsAPI.subscriptionsDisableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.disableSubscriptions(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable a subscription
         public func enable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsEnableOutcome {
-            try await SubscriptionsAPI.subscriptionsEnable(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.enableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Enable several subscriptions
         public func enableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> SubscriptionsEnableManyOutcome {
-            try await SubscriptionsAPI.subscriptionsEnableMany(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await SubscriptionsAPI.enableSubscriptions(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get a subscription
         public func get(id: UUID) async throws(ErrorResponse) -> Subscription {
-            try await SubscriptionsAPI.subscriptionsGet(id: id, apiConfiguration: configuration)
+            try await SubscriptionsAPI.getSubscription(id: id, apiConfiguration: configuration)
         }
 
         /// List subscriptions
         public func list(name: String? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: TickerAssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrder? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> SubscriptionList {
-            try await SubscriptionsAPI.subscriptionsList(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await SubscriptionsAPI.listSubscriptions(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Update a subscription
         public func update(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateSubscriptionInput: UpdateSubscriptionInput? = nil) async throws(ErrorResponse) -> SubscriptionsUpdateOutcome {
-            try await SubscriptionsAPI.subscriptionsUpdate(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateSubscriptionInput: updateSubscriptionInput, apiConfiguration: configuration)
+            try await SubscriptionsAPI.updateSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateSubscriptionInput: updateSubscriptionInput, apiConfiguration: configuration)
         }
     }
 
@@ -460,12 +460,12 @@ public final class TradersPostClient: Sendable {
 
         /// Get a ticker
         public func get(id: UUID) async throws(ErrorResponse) -> Ticker {
-            try await TickersAPI.tickersGet(id: id, apiConfiguration: configuration)
+            try await TickersAPI.getTicker(id: id, apiConfiguration: configuration)
         }
 
         /// List tickers
         public func list(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> TickerList {
-            try await TickersAPI.tickersList(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await TickersAPI.listTickers(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
     }
 
@@ -474,42 +474,42 @@ public final class TradersPostClient: Sendable {
 
         /// Approve a trade
         public func approve(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> TradesApproveOutcome {
-            try await TradesAPI.tradesApprove(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await TradesAPI.approveTrade(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Get a trade
         public func get(id: UUID) async throws(ErrorResponse) -> Trade {
-            try await TradesAPI.tradesGet(id: id, apiConfiguration: configuration)
+            try await TradesAPI.getTrade(id: id, apiConfiguration: configuration)
         }
 
         /// List trades
         public func list(id: UUID? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, strategyId: UUID? = nil, subscriptionId: UUID? = nil, signalId: UUID? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil) async throws(ErrorResponse) -> TradeList {
-            try await TradesAPI.tradesList(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
+            try await TradesAPI.listTrades(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, apiConfiguration: configuration)
         }
 
         /// Mark a trade as read
         public func markRead(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> TradesMarkReadOutcome {
-            try await TradesAPI.tradesMarkRead(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await TradesAPI.markTradeRead(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Reject a trade
         public func reject(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> TradesRejectOutcome {
-            try await TradesAPI.tradesReject(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await TradesAPI.rejectTrade(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Retry a trade
         public func retry(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> TradesRetryOutcome {
-            try await TradesAPI.tradesRetry(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await TradesAPI.retryTrade(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Take a trade out of the queue
         public func unqueue(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil) async throws(ErrorResponse) -> TradesUnqueueOutcome {
-            try await TradesAPI.tradesUnqueue(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
+            try await TradesAPI.unqueueTrade(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: configuration)
         }
 
         /// Update a trade
         public func update(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, updateTradeInput: UpdateTradeInput? = nil) async throws(ErrorResponse) -> TradesUpdateOutcome {
-            try await TradesAPI.tradesUpdate(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateTradeInput: updateTradeInput, apiConfiguration: configuration)
+            try await TradesAPI.updateTrade(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, updateTradeInput: updateTradeInput, apiConfiguration: configuration)
         }
     }
 }

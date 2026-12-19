@@ -16,8 +16,8 @@ open class StreamingAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StreamingSession
      */
-    open class func streamingSessionsCreate(createStreamingSessionInput: CreateStreamingSessionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StreamingSession {
-        return try await streamingSessionsCreateWithRequestBuilder(createStreamingSessionInput: createStreamingSessionInput, apiConfiguration: apiConfiguration).execute().body
+    open class func createStreamingSession(createStreamingSessionInput: CreateStreamingSessionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> StreamingSession {
+        return try await createStreamingSessionWithRequestBuilder(createStreamingSessionInput: createStreamingSessionInput, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -35,7 +35,7 @@ open class StreamingAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StreamingSession> 
      */
-    open class func streamingSessionsCreateWithRequestBuilder(createStreamingSessionInput: CreateStreamingSessionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StreamingSession> {
+    open class func createStreamingSessionWithRequestBuilder(createStreamingSessionInput: CreateStreamingSessionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<StreamingSession> {
         let localVariablePath = "/v1/streaming/sessions"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: createStreamingSessionInput, codableHelper: apiConfiguration.codableHelper)

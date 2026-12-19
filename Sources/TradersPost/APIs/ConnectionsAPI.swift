@@ -18,8 +18,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsCreatePreviewed
      */
-    open class func connectionsCreate(createConnectionInput: CreateConnectionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsCreatePreviewed {
-        return try await connectionsCreateWithRequestBuilder(createConnectionInput: createConnectionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func createConnection(createConnectionInput: CreateConnectionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsCreatePreviewed {
+        return try await createConnectionWithRequestBuilder(createConnectionInput: createConnectionInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -39,7 +39,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsCreatePreviewed> 
      */
-    open class func connectionsCreateWithRequestBuilder(createConnectionInput: CreateConnectionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsCreatePreviewed> {
+    open class func createConnectionWithRequestBuilder(createConnectionInput: CreateConnectionInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsCreatePreviewed> {
         let localVariablePath = "/v1/connections"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: createConnectionInput, codableHelper: apiConfiguration.codableHelper)
@@ -71,8 +71,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDeleteOutcome
      */
-    open class func connectionsDelete(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDeleteOutcome {
-        return try await connectionsDeleteWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func deleteConnection(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDeleteOutcome {
+        return try await deleteConnectionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -92,7 +92,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDeleteOutcome> 
      */
-    open class func connectionsDeleteWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDeleteOutcome> {
+    open class func deleteConnectionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDeleteOutcome> {
         var localVariablePath = "/v1/connections/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -126,8 +126,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDeleteManyOutcome
      */
-    open class func connectionsDeleteMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDeleteManyOutcome {
-        return try await connectionsDeleteManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func deleteConnections(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDeleteManyOutcome {
+        return try await deleteConnectionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -147,7 +147,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDeleteManyOutcome> 
      */
-    open class func connectionsDeleteManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDeleteManyOutcome> {
+    open class func deleteConnectionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDeleteManyOutcome> {
         let localVariablePath = "/v1/connections/delete"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -179,8 +179,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDisableOutcome
      */
-    open class func connectionsDisable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDisableOutcome {
-        return try await connectionsDisableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func disableConnection(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDisableOutcome {
+        return try await disableConnectionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -200,7 +200,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDisableOutcome> 
      */
-    open class func connectionsDisableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDisableOutcome> {
+    open class func disableConnectionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDisableOutcome> {
         var localVariablePath = "/v1/connections/{id}/disable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -234,8 +234,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDisableManyOutcome
      */
-    open class func connectionsDisableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDisableManyOutcome {
-        return try await connectionsDisableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func disableConnections(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsDisableManyOutcome {
+        return try await disableConnectionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -255,7 +255,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDisableManyOutcome> 
      */
-    open class func connectionsDisableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDisableManyOutcome> {
+    open class func disableConnectionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDisableManyOutcome> {
         let localVariablePath = "/v1/connections/disable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -287,8 +287,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsEnableOutcome
      */
-    open class func connectionsEnable(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsEnableOutcome {
-        return try await connectionsEnableWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func enableConnection(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsEnableOutcome {
+        return try await enableConnectionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -308,7 +308,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsEnableOutcome> 
      */
-    open class func connectionsEnableWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsEnableOutcome> {
+    open class func enableConnectionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsEnableOutcome> {
         var localVariablePath = "/v1/connections/{id}/enable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -342,8 +342,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsEnableManyOutcome
      */
-    open class func connectionsEnableMany(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsEnableManyOutcome {
-        return try await connectionsEnableManyWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func enableConnections(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsEnableManyOutcome {
+        return try await enableConnectionsWithRequestBuilder(idsInput: idsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -363,7 +363,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsEnableManyOutcome> 
      */
-    open class func connectionsEnableManyWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsEnableManyOutcome> {
+    open class func enableConnectionsWithRequestBuilder(idsInput: IdsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsEnableManyOutcome> {
         let localVariablePath = "/v1/connections/enable"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: idsInput, codableHelper: apiConfiguration.codableHelper)
@@ -393,8 +393,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Connection
      */
-    open class func connectionsGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Connection {
-        return try await connectionsGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
+    open class func getConnection(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Connection {
+        return try await getConnectionWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -412,7 +412,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Connection> 
      */
-    open class func connectionsGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Connection> {
+    open class func getConnectionWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Connection> {
         var localVariablePath = "/v1/connections/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -444,8 +444,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionList
      */
-    open class func connectionsList(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionList {
-        return try await connectionsListWithRequestBuilder(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listConnections(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionList {
+        return try await listConnectionsWithRequestBuilder(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -467,7 +467,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionList> 
      */
-    open class func connectionsListWithRequestBuilder(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionList> {
+    open class func listConnectionsWithRequestBuilder(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionList> {
         let localVariablePath = "/v1/connections"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -503,8 +503,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsLockOutcome
      */
-    open class func connectionsLock(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsLockOutcome {
-        return try await connectionsLockWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: apiConfiguration).execute().body
+    open class func lockConnection(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsLockOutcome {
+        return try await lockConnectionWithRequestBuilder(id: id, idempotencyKey: idempotencyKey, dryRun: dryRun, lockConnectionInput: lockConnectionInput, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -525,7 +525,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsLockOutcome> 
      */
-    open class func connectionsLockWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsLockOutcome> {
+    open class func lockConnectionWithRequestBuilder(id: UUID, idempotencyKey: String? = nil, dryRun: Bool? = nil, lockConnectionInput: LockConnectionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsLockOutcome> {
         var localVariablePath = "/v1/connections/{id}/lock"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -560,8 +560,8 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsLockManyOutcome
      */
-    open class func connectionsLockMany(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsLockManyOutcome {
-        return try await connectionsLockManyWithRequestBuilder(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func lockConnections(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionsLockManyOutcome {
+        return try await lockConnectionsWithRequestBuilder(lockConnectionsInput: lockConnectionsInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -581,7 +581,7 @@ open class ConnectionsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsLockManyOutcome> 
      */
-    open class func connectionsLockManyWithRequestBuilder(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsLockManyOutcome> {
+    open class func lockConnectionsWithRequestBuilder(lockConnectionsInput: LockConnectionsInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsLockManyOutcome> {
         let localVariablePath = "/v1/connections/lock"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: lockConnectionsInput, codableHelper: apiConfiguration.codableHelper)

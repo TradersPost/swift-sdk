@@ -16,8 +16,8 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SignalBuild
      */
-    open class func signalsBuild(buildSignalInput: BuildSignalInput, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalBuild {
-        return try await signalsBuildWithRequestBuilder(buildSignalInput: buildSignalInput, apiConfiguration: apiConfiguration).execute().body
+    open class func buildSignal(buildSignalInput: BuildSignalInput, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalBuild {
+        return try await buildSignalWithRequestBuilder(buildSignalInput: buildSignalInput, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -35,7 +35,7 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SignalBuild> 
      */
-    open class func signalsBuildWithRequestBuilder(buildSignalInput: BuildSignalInput, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalBuild> {
+    open class func buildSignalWithRequestBuilder(buildSignalInput: BuildSignalInput, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalBuild> {
         let localVariablePath = "/v1/signals/build"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: buildSignalInput, codableHelper: apiConfiguration.codableHelper)
@@ -60,8 +60,8 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Signal
      */
-    open class func signalsGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Signal {
-        return try await signalsGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
+    open class func getSignal(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Signal {
+        return try await getSignalWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -79,7 +79,7 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Signal> 
      */
-    open class func signalsGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Signal> {
+    open class func getSignalWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Signal> {
         var localVariablePath = "/v1/signals/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -103,7 +103,7 @@ open class SignalsAPI {
     /**
      * enum for parameter status
      */
-    public enum Status_signalsList: String, Sendable, CaseIterable {
+    public enum Status_listSignals: String, Sendable, CaseIterable {
         case success = "success"
         case failed = "failed"
     }
@@ -124,8 +124,8 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SignalList
      */
-    open class func signalsList(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: Status_signalsList? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalList {
-        return try await signalsListWithRequestBuilder(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listSignals(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: Status_listSignals? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalList {
+        return try await listSignalsWithRequestBuilder(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -152,7 +152,7 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SignalList> 
      */
-    open class func signalsListWithRequestBuilder(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: Status_signalsList? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalList> {
+    open class func listSignalsWithRequestBuilder(strategyId: UUID? = nil, webhookId: UUID? = nil, symbol: String? = nil, status: Status_listSignals? = nil, assetClass: TickerAssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalList> {
         let localVariablePath = "/v1/signals"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -192,8 +192,8 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: SignalsSubmitPreviewed
      */
-    open class func signalsSubmit(submitSignalInput: SubmitSignalInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalsSubmitPreviewed {
-        return try await signalsSubmitWithRequestBuilder(submitSignalInput: submitSignalInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func submitSignal(submitSignalInput: SubmitSignalInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> SignalsSubmitPreviewed {
+        return try await submitSignalWithRequestBuilder(submitSignalInput: submitSignalInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -213,7 +213,7 @@ open class SignalsAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<SignalsSubmitPreviewed> 
      */
-    open class func signalsSubmitWithRequestBuilder(submitSignalInput: SubmitSignalInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalsSubmitPreviewed> {
+    open class func submitSignalWithRequestBuilder(submitSignalInput: SubmitSignalInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<SignalsSubmitPreviewed> {
         let localVariablePath = "/v1/signals"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: submitSignalInput, codableHelper: apiConfiguration.codableHelper)

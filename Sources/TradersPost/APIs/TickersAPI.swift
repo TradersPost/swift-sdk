@@ -16,8 +16,8 @@ open class TickersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Ticker
      */
-    open class func tickersGet(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Ticker {
-        return try await tickersGetWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
+    open class func getTicker(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Ticker {
+        return try await getTickerWithRequestBuilder(id: id, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -35,7 +35,7 @@ open class TickersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Ticker> 
      */
-    open class func tickersGetWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Ticker> {
+    open class func getTickerWithRequestBuilder(id: UUID, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Ticker> {
         var localVariablePath = "/v1/tickers/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -70,8 +70,8 @@ open class TickersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: TickerList
      */
-    open class func tickersList(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TickerList {
-        return try await tickersListWithRequestBuilder(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listTickers(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> TickerList {
+        return try await listTickersWithRequestBuilder(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -96,7 +96,7 @@ open class TickersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<TickerList> 
      */
-    open class func tickersListWithRequestBuilder(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TickerList> {
+    open class func listTickersWithRequestBuilder(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: UUID? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<TickerList> {
         let localVariablePath = "/v1/tickers"
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil

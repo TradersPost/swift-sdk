@@ -10,6 +10,70 @@ import Foundation
 open class OrdersAPI {
 
     /**
+     Cancel the open orders of a connection account
+     
+     - parameter id: (path) The id of the connection account. 
+     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
+     - parameter symbols: (query) Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
+     - parameter assetClasses: (query) Only the open orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: ConnectionAccountsOrdersCancelAllOutcome
+     */
+    open class func cancelAllConnectionAccountOrders(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelAllOutcome {
+        return try await cancelAllConnectionAccountOrdersWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    }
+
+    /**
+     Cancel the open orders of a connection account
+     - DELETE /v1/connection-accounts/{id}/orders
+     - Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     - OAuth:
+       - type: oauth2
+       - name: oauth2
+     - Bearer Token:
+       - type: http
+       - name: bearerAuth
+     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
+     - parameter id: (path) The id of the connection account. 
+     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
+     - parameter symbols: (query) Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
+     - parameter assetClasses: (query) Only the open orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
+     - parameter apiConfiguration: The configuration for the http request.
+     - returns: RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> 
+     */
+    open class func cancelAllConnectionAccountOrdersWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> {
+        var localVariablePath = "/v1/connection-accounts/{id}/orders"
+        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
+        let localVariableURLString = apiConfiguration.basePath + localVariablePath
+        let localVariableParameters: [String: any Sendable]? = nil
+
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
+            "mode": (wrappedValue: mode?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "symbols": (wrappedValue: symbols?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "asset_classes": (wrappedValue: assetClasses?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+            "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
+        ]
+        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+
+        let localVariableNillableHeaders: [String: (any Sendable)?] = [
+            "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
+        ]
+
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
+
+        let localVariableRequestBuilder: RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
+
+        return localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+    }
+
+    /**
      Cancel an order of a connection account
      
      - parameter id: (path) The id of the connection account. 
@@ -20,8 +84,8 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersCancelOutcome
      */
-    open class func connectionAccountsOrdersCancel(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelOutcome {
-        return try await connectionAccountsOrdersCancelWithRequestBuilder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func cancelConnectionAccountOrder(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelOutcome {
+        return try await cancelConnectionAccountOrderWithRequestBuilder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -43,7 +107,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersCancelOutcome> 
      */
-    open class func connectionAccountsOrdersCancelWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelOutcome> {
+    open class func cancelConnectionAccountOrderWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -73,70 +137,6 @@ open class OrdersAPI {
     }
 
     /**
-     Cancel the open orders of a connection account
-     
-     - parameter id: (path) The id of the connection account. 
-     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
-     - parameter symbols: (query) Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
-     - parameter assetClasses: (query) Only the open orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: ConnectionAccountsOrdersCancelAllOutcome
-     */
-    open class func connectionAccountsOrdersCancelAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCancelAllOutcome {
-        return try await connectionAccountsOrdersCancelAllWithRequestBuilder(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
-    }
-
-    /**
-     Cancel the open orders of a connection account
-     - DELETE /v1/connection-accounts/{id}/orders
-     - Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     - OAuth:
-       - type: oauth2
-       - name: oauth2
-     - Bearer Token:
-       - type: http
-       - name: bearerAuth
-     - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
-     - parameter id: (path) The id of the connection account. 
-     - parameter mode: (query) Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
-     - parameter symbols: (query) Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them. (optional)
-     - parameter assetClasses: (query) Only the open orders of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them. (optional)
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;. (optional, default to false)
-     - parameter apiConfiguration: The configuration for the http request.
-     - returns: RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> 
-     */
-    open class func connectionAccountsOrdersCancelAllWithRequestBuilder(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome> {
-        var localVariablePath = "/v1/connection-accounts/{id}/orders"
-        let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-        localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
-        let localVariableURLString = apiConfiguration.basePath + localVariablePath
-        let localVariableParameters: [String: any Sendable]? = nil
-
-        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
-        let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
-            "mode": (wrappedValue: mode?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "symbols": (wrappedValue: symbols?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "asset_classes": (wrappedValue: assetClasses?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-            "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
-        ]
-        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
-
-        let localVariableNillableHeaders: [String: (any Sendable)?] = [
-            "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
-        ]
-
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
-
-        let localVariableRequestBuilder: RequestBuilder<ConnectionAccountsOrdersCancelAllOutcome>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
-
-        return localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
-    }
-
-    /**
      Create an order
      
      - parameter id: (path) The id of the connection account. 
@@ -146,8 +146,8 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersCreatePreviewed
      */
-    open class func connectionAccountsOrdersCreate(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCreatePreviewed {
-        return try await connectionAccountsOrdersCreateWithRequestBuilder(id: id, createOrderInput: createOrderInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
+    open class func createConnectionAccountOrder(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersCreatePreviewed {
+        return try await createConnectionAccountOrderWithRequestBuilder(id: id, createOrderInput: createOrderInput, idempotencyKey: idempotencyKey, dryRun: dryRun, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -168,7 +168,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> 
      */
-    open class func connectionAccountsOrdersCreateWithRequestBuilder(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> {
+    open class func createConnectionAccountOrderWithRequestBuilder(id: UUID, createOrderInput: CreateOrderInput, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersCreatePreviewed> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -203,8 +203,8 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: Order
      */
-    open class func connectionAccountsOrdersGet(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Order {
-        return try await connectionAccountsOrdersGetWithRequestBuilder(id: id, orderId: orderId, mode: mode, apiConfiguration: apiConfiguration).execute().body
+    open class func getConnectionAccountOrder(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> Order {
+        return try await getConnectionAccountOrderWithRequestBuilder(id: id, orderId: orderId, mode: mode, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -224,7 +224,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<Order> 
      */
-    open class func connectionAccountsOrdersGetWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Order> {
+    open class func getConnectionAccountOrderWithRequestBuilder(id: UUID, orderId: String, mode: TradingMode? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Order> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -265,8 +265,8 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: OrderList
      */
-    open class func connectionAccountsOrdersList(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> OrderList {
-        return try await connectionAccountsOrdersListWithRequestBuilder(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
+    open class func listConnectionAccountOrders(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> OrderList {
+        return try await listConnectionAccountOrdersWithRequestBuilder(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -290,7 +290,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<OrderList> 
      */
-    open class func connectionAccountsOrdersListWithRequestBuilder(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<OrderList> {
+    open class func listConnectionAccountOrdersWithRequestBuilder(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<OrderList> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
@@ -331,8 +331,8 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionAccountsOrdersModifyOutcome
      */
-    open class func connectionAccountsOrdersModify(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersModifyOutcome {
-        return try await connectionAccountsOrdersModifyWithRequestBuilder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: dryRun, modifyOrderInput: modifyOrderInput, apiConfiguration: apiConfiguration).execute().body
+    open class func modifyConnectionAccountOrder(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) async throws(ErrorResponse) -> ConnectionAccountsOrdersModifyOutcome {
+        return try await modifyConnectionAccountOrderWithRequestBuilder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: dryRun, modifyOrderInput: modifyOrderInput, apiConfiguration: apiConfiguration).execute().body
     }
 
     /**
@@ -354,7 +354,7 @@ open class OrdersAPI {
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionAccountsOrdersModifyOutcome> 
      */
-    open class func connectionAccountsOrdersModifyWithRequestBuilder(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersModifyOutcome> {
+    open class func modifyConnectionAccountOrderWithRequestBuilder(id: UUID, orderId: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, modifyOrderInput: ModifyOrderInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionAccountsOrdersModifyOutcome> {
         var localVariablePath = "/v1/connection-accounts/{id}/orders/{order_id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
         let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
