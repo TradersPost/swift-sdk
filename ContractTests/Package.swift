@@ -1,0 +1,25 @@
+// swift-tools-version:6.0
+// Contract tests of the generated client against the mock of the API in contract/server.js. A package of its own because the
+// generated Package.swift is not ours to edit. Run: CONTRACT_BASE_URL=http://127.0.0.1:8089 swift test --package-path ContractTests
+
+import Foundation
+import PackageDescription
+
+// A package at a path is known by the name of its directory, which is whatever the repository was cloned as.
+let parent = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
+
+let package = Package(
+    name: "ContractTests",
+    platforms: [.macOS(.v10_15)],
+    dependencies: [
+        .package(path: ".."),
+    ],
+    targets: [
+        .testTarget(
+            name: "ContractTests",
+            dependencies: [.product(name: "TradersPost", package: parent)],
+            path: "Tests/ContractTests"
+        ),
+    ],
+    swiftLanguageModes: [.v6]
+)
