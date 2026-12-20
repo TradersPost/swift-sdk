@@ -58,6 +58,7 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
     private var openWaiter: CheckedContinuation<Void, any Error>?
     private var closeCode: Int?
     private var closeReason: String?
+    /// Raised when the server's close frame (and so its code) is known. A connection that just ends never raises it.
     let closed = Latch()
 
     var negotiated: String? {
@@ -129,7 +130,6 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         settle(false, error: error ?? URLError(.networkConnectionLost))
-        closed.raise()
     }
 }
 

@@ -13,6 +13,8 @@ let package = Package(
     platforms: [.macOS(.v12)],
     dependencies: [
         .package(path: ".."),
+        // The in-process WebSocket gateway of the streaming tests.
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.65.0"),
     ],
     targets: [
         .testTarget(
@@ -20,6 +22,10 @@ let package = Package(
             dependencies: [
                 .product(name: "TradersPost", package: parent),
                 .product(name: "TradersPostNIO", package: parent),
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .product(name: "NIOWebSocket", package: "swift-nio"),
             ],
             path: "Tests/ContractTests"
         ),
