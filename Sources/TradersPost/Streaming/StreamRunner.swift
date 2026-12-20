@@ -220,6 +220,17 @@ final class StreamRunner: Sendable {
         return sent
     }
 
+    /// One readable line for a transport failure: Foundation's own text and the code, not the dump of its `userInfo` (addresses, task objects).
+    static func describe(_ error: any Error) -> String {
+        let ns = error as NSError
+
+        if ns.domain == NSURLErrorDomain || ns.domain == NSPOSIXErrorDomain || ns.domain == NSCocoaErrorDomain {
+            return "\(ns.localizedDescription) (\(ns.domain) \(ns.code))"
+        }
+
+        return String(describing: error)
+    }
+
     private func nextCommandId(_ prefix: String) -> String {
         "\(prefix)\(commands.update { value -> Int in value += 1; return value })"
     }
@@ -327,7 +338,7 @@ final class StreamRunner: Sendable {
         } catch let unavailable as StreamTransportUnavailable {
             return .fatal(TradersPostStreamError(kind: .unavailable, message: unavailable.message))
         } catch {
-            return .retry(cause: .failed(String(describing: error)), wait: nil, upFor: 0, resetBackoff: false)
+            return .retry(cause: .failed(Self.describe(error)), wait: nil, upFor: 0, resetBackoff: false)
         }
 
         if let negotiated = connection.negotiatedSubprotocol, negotiated != session.subprotocol {
@@ -379,7 +390,7 @@ final class StreamRunner: Sendable {
                 do {
                     try await connection.send(StreamCommand.ping())
                 } catch {
-                    state.update { $0.failure = .failed("The ping could not be sent: \(error)") }
+                    state.update { $0.failure = .failed("The ping could not be sent: \(Self.describe(error))") }
                     over.raise()
                     return
                 }
@@ -422,7 +433,7 @@ final class StreamRunner: Sendable {
                 }
                 frame = received
             } catch {
-                state.update { $0.failure = .failed(String(describing: error)) }
+                state.update { $0.failure = .failed(Self.describe(error)) }
                 break readLoop
             }
 

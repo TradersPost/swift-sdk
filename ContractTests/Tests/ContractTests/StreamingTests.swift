@@ -179,9 +179,22 @@ private final class FakeConnection: StreamConnection, @unchecked Sendable {
     }
 }
 
+/// A connection whose socket fails the way URLSession's does: with an NSError that carries addresses and task objects in its userInfo.
+private final class FailingConnection: StreamConnection, @unchecked Sendable {
+    let negotiatedSubprotocol: String? = "traderspost.v1"
+
+    func receive() async throws -> StreamFrame {
+        throw NSError(domain: NSPOSIXErrorDomain, code: 57, userInfo: [NSLocalizedDescriptionKey: "Socket is not connected", "NSErrorFailingURLStringKey": "ws://127.0.0.1:18841/stream/trading", "task": "LocalWebSocketTask <65EA7C78>"])
+    }
+
+    func send(_ text: String) async throws {}
+    func close(code: Int, reason: String) async {}
+}
+
 private final class FakeTransport: StreamTransport, @unchecked Sendable {
     enum Step {
         case connection(FakeConnection)
+        case custom(any StreamConnection)
         case failure(any Error)
     }
 
@@ -205,6 +218,7 @@ private final class FakeTransport: StreamTransport, @unchecked Sendable {
 
         switch step {
         case let .connection(connection): return connection
+        case let .custom(connection): return connection
         case let .failure(error): throw error
         case nil: throw StreamTransportUnavailable("no more connections in the script")
         }
@@ -603,10 +617,11 @@ final class StreamingTests: XCTestCase {
 
         connection.push(hello())
         _ = try await nextEvent(&iterator)
-        await until("the heartbeat sleep") { clock.sleeping >= 1 }
+        await until("the heartbeat and the renewal sleeping") { clock.sleeping >= 2 }
 
         await clock.advance(by: 20)
         await until("a ping") { connection.sent.filter { $0.contains("\"ping\"") }.count == 1 }
+        await until("the heartbeat and the renewal sleeping again") { clock.sleeping >= 2 }
         await clock.advance(by: 20)
         await until("a second ping") { connection.sent.filter { $0.contains("\"ping\"") }.count == 2 }
 
@@ -623,7 +638,9 @@ final class StreamingTests: XCTestCase {
         _ = try await nextEvent(&iterator)
 
         for _ in 0..<4 {
-            await until("the heartbeat sleep") { clock.sleeping >= 1 }
+            // Two sleepers while connected: the session renewal (hello says 900 s) and the heartbeat. Advancing before the heartbeat has
+            // parked again would move the time past a sleeper that does not exist yet, and the silence would never be noticed.
+            await until("the heartbeat and the renewal sleeping") { clock.sleeping >= 2 }
             await clock.advance(by: 20)
         }
 
@@ -940,6 +957,113 @@ final class StreamingTests: XCTestCase {
 
         guard case .reconnecting(let reconnect) = try await nextEvent(&iterator) else { return XCTFail("expected reconnecting") }
         XCTAssertEqual(reconnect.attempt, 1)
+        await stream.close()
+    }
+
+    func testATransportFailureIsOneReadableLineWithoutTheDumpOfItsUserInfo() async throws {
+        let stream = stream(FakeTransport([.custom(FailingConnection())]))
+        var iterator = stream.makeAsyncIterator()
+
+        guard case .reconnecting(let reconnect) = try await nextEvent(&iterator), case .failed(let text) = reconnect.cause else { return XCTFail("expected reconnecting after a failure") }
+        XCTAssertEqual(text, "Socket is not connected (NSPOSIXErrorDomain 57)")
+        XCTAssertFalse(text.contains("UserInfo"))
+        await stream.close()
+    }
+
+    // MARK: real frames
+
+    func testEveryFrameTheRealGatewaySentDecodesToItsTypeAndNoneIsUnknown() throws {
+        var counts: [String: Int] = [:]
+
+        for text in realFrames {
+            let message = StreamMessage.decode(text)
+
+            switch message {
+            case let .hello(hello):
+                counts["hello", default: 0] += 1
+                XCTAssertFalse(hello.accounts.isEmpty)
+            case let .subscribed(subscribed):
+                counts["subscribed", default: 0] += 1
+                XCTAssertEqual(subscribed.subscriptionId, "sub_1")
+            case let .quote(quote):
+                counts["quote", default: 0] += 1
+                XCTAssertEqual(quote.quote.symbol, "BTC-USD")
+                XCTAssertNotNil(quote.quote.last)
+                XCTAssertEqual(quote.subscriptions, ["sub_1"])
+            case let .order(update):
+                counts["order.\(update.event)", default: 0] += 1
+                XCTAssertEqual(update.order.symbol, "BTC-USD")
+                XCTAssertEqual(update.account.mode, .paper)
+                XCTAssertEqual(update.account.brokerSlug, "alpaca")
+                XCTAssertGreaterThan(update.seq, 1)
+
+                if update.event == .filled {
+                    XCTAssertEqual(update.order.status, .filled)
+                    XCTAssertEqual(update.order.filledQuantity, update.fill?.quantity)
+                    XCTAssertNotNil(update.fill?.executionId)
+                } else {
+                    XCTAssertNil(update.fill)
+                }
+            case let .position(update):
+                counts["position", default: 0] += 1
+                XCTAssertEqual(update.change.symbol, "BTC-USD")
+                XCTAssertEqual(update.change.side, .long)
+                XCTAssertNil(update.change.averageEntryPrice, "the gateway sends null here")
+                XCTAssertEqual(update.change.closed, update.change.quantity == "0")
+            case let .snapshot(snapshot):
+                counts["snapshot.\(snapshot.stream.rawValue)", default: 0] += 1
+                XCTAssertEqual(snapshot.reason, .subscribe)
+
+                switch snapshot.items {
+                case let .orders(orders): XCTAssertEqual(orders.first?.symbol, "BTC-USD")
+                case let .positions(positions): XCTAssertEqual(positions.first?.unrealizedPl, "-0.021268")
+                }
+            case let .unknown(unknown):
+                XCTFail("an unknown message: \(unknown.type ?? "?") \(unknown.problem ?? "")")
+            default:
+                XCTFail("unexpected \(message)")
+            }
+        }
+
+        XCTAssertEqual(counts["order.created"], 4)
+        XCTAssertEqual(counts["order.updated"], 4)
+        XCTAssertEqual(counts["order.filled"], 2)
+        XCTAssertEqual(counts["order.replaced"], 1)
+        XCTAssertEqual(counts["order.canceled"], 1)
+        XCTAssertEqual(counts["position"], 2)
+        XCTAssertEqual(counts["snapshot.orders"], 1)
+        XCTAssertEqual(counts["snapshot.positions"], 1)
+        XCTAssertEqual(counts["quote"], 13)
+    }
+
+    func testTheRealFramesRunThroughAStreamInOrderWithTheirOwnTypes() async throws {
+        let connection = FakeConnection()
+        let stream = stream(FakeTransport([.connection(connection)]), endpoint: .trading, subscriptions: [.ordersAndPositions()])
+        var iterator = stream.makeAsyncIterator()
+        var seen: [String] = []
+
+        // Hello of the first account list: the trading endpoint's.
+        let frames = realFrames.filter { !$0.contains("\"channels\":[\"quotes\"]") }
+        for frame in frames { connection.push(frame) }
+
+        for _ in frames {
+            guard case let .message(message)? = try await nextEvent(&iterator) else { return XCTFail("expected a message") }
+
+            switch message {
+            case .hello: seen.append("hello")
+            case .subscribed: seen.append("subscribed")
+            case let .snapshot(snapshot): seen.append("snapshot.\(snapshot.stream.rawValue)")
+            case let .order(update): seen.append("order.\(update.event)")
+            case .position: seen.append("position")
+            case .quote: seen.append("quote")
+            default: seen.append("other")
+            }
+        }
+
+        XCTAssertFalse(seen.contains("other"))
+        XCTAssertEqual(seen.first, "hello")
+        XCTAssertEqual(seen.filter { $0 == "order.filled" }.count, 2)
+        XCTAssertEqual(seen.filter { $0 == "position" }.count, 2)
         await stream.close()
     }
 
