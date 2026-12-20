@@ -876,6 +876,73 @@ final class StreamingTests: XCTestCase {
         XCTAssertThrowsError(try TrustedCertificates(der: []))
     }
 
+    // MARK: the gateway
+
+    func testTheGatewayReplacesSchemeHostAndPortOfEachSessionAddressAndKeepsItsPath() async throws {
+        let cases: [(gateway: String, expected: String)] = [
+            ("ws://127.0.0.1:9000", "ws://127.0.0.1:9000/stream/trading"),
+            ("https://relay.internal", "wss://relay.internal/stream/trading"),
+            ("http://localhost:8080/", "ws://localhost:8080/stream/trading"),
+            ("WSS://Relay.internal:8443", "wss://relay.internal:8443/stream/trading"),
+        ]
+
+        for (gateway, expected) in cases {
+            let connection = FakeConnection()
+            let transport = FakeTransport([.connection(connection)])
+            let stream = TradersPostStream(
+                endpoint: .trading, subscriptions: [.orders()], options: options(),
+                sessions: { try await Sessions().open() }, transport: transport, clock: ManualClock(), gateway: try StreamGateway(gateway)
+            )
+            var iterator = stream.makeAsyncIterator()
+
+            connection.push(hello())
+            _ = try await nextEvent(&iterator)
+
+            XCTAssertEqual(transport.connects.first?.url.absoluteString, expected, gateway)
+            await stream.close()
+        }
+    }
+
+    func testAGatewayWithAPathQueryCredentialsOrAnotherSchemeIsRefusedAtOnce() throws {
+        for bad in ["wss://relay.internal/ws", "wss://relay.internal?a=1", "wss://user:pw@relay.internal", "ftp://relay.internal", "relay.internal", "wss://relay.internal#x", ""] {
+            XCTAssertThrowsError(try StreamGateway(bad), bad) { error in
+                XCTAssertEqual((error as? TradersPostError)?.kind, .configuration)
+                XCTAssertTrue("\(error)".contains("is not a ws, wss, http or https address without a path") || (error as? TradersPostError)?.message.contains("without a path") == true)
+            }
+
+            XCTAssertThrowsError(try TradersPostClient(token: "t", gatewayURL: bad), bad)
+        }
+    }
+
+    func testTheGatewayComesFromTheOptionElseFromTheEnvironmentAndTheOptionWins() throws {
+        setenv("TRADERSPOST_GATEWAY_URL", "http://env.internal:7000", 1)
+        defer { unsetenv("TRADERSPOST_GATEWAY_URL") }
+
+        XCTAssertEqual(try TradersPostClient(token: "t").streamGateway, try StreamGateway("ws://env.internal:7000"))
+        XCTAssertEqual(try TradersPostClient(token: "t", gatewayURL: "wss://option.internal").streamGateway?.host, "option.internal")
+
+        setenv("TRADERSPOST_GATEWAY_URL", "wss://relay.internal/path", 1)
+        XCTAssertThrowsError(try TradersPostClient(token: "t"), "a bad value in the environment fails too")
+        XCTAssertNoThrow(try TradersPostClient(token: "t", gatewayURL: "ws://fine.internal"), "...unless the option replaces it")
+
+        unsetenv("TRADERSPOST_GATEWAY_URL")
+        XCTAssertNil(try TradersPostClient(token: "t").streamGateway)
+    }
+
+    func testTheReconnectAttemptCountsFromOne() async throws {
+        let first = FakeConnection()
+        let stream = stream(FakeTransport([.connection(first)]))
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        first.closeFromServer(1006)
+
+        guard case .reconnecting(let reconnect) = try await nextEvent(&iterator) else { return XCTFail("expected reconnecting") }
+        XCTAssertEqual(reconnect.attempt, 1)
+        await stream.close()
+    }
+
     // MARK: messages
 
     func testOrdersPositionsAndSnapshotsDecodeWithTheModelsOfTheRestAPI() throws {

@@ -53,6 +53,7 @@ final class StreamRunner: Sendable {
     private let options: StreamOptions
     private let decoder: JSONDecoder
     private let book: Locked<Book>
+    private let gateway: StreamGateway?
     private let current = Locked<(any StreamConnection)?>(nil)
     private let commands = Locked<Int>(0)
 
@@ -74,8 +75,10 @@ final class StreamRunner: Sendable {
         options: StreamOptions,
         sessions: @escaping @Sendable () async throws -> StreamingSession,
         transport: any StreamTransport,
-        clock: any StreamClock
+        clock: any StreamClock,
+        gateway: StreamGateway? = nil
     ) {
+        self.gateway = gateway
         self.endpoint = endpoint
         var book = Book()
         for subscription in subscriptions {
@@ -299,8 +302,16 @@ final class StreamRunner: Sendable {
             return .fatal(TradersPostStreamError(kind: .noScope, message: "The token has no scope for the \(endpoint.rawValue) endpoint (stream:\(endpoint.rawValue))."))
         }
 
-        guard let url = URL(string: selected.url) else {
+        guard var url = URL(string: selected.url) else {
             return .fatal(TradersPostStreamError(kind: .unavailable, message: "The session gave an address that is not a URL."))
+        }
+
+        if let gateway {
+            guard let moved = gateway.apply(to: url) else {
+                return .fatal(TradersPostStreamError(kind: .unavailable, message: "The session gave an address that is not a URL."))
+            }
+
+            url = moved
         }
 
         let request = StreamConnectRequest(url: url, subprotocol: session.subprotocol, ticket: selected.ticket)

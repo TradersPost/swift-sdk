@@ -56,6 +56,7 @@ let client = try TradersPostClient(
     session: nil,                          // your own URLSession (proxy, pinning, tests)
     userAgentSuffix: "my-app/2.0",         // added to traderspost-swift/<version>
     trustedCertificates: nil,              // a private CA: try TrustedCertificates(contentsOf:)
+    gatewayURL: nil,                       // streams only: a gateway to connect to (default: TRADERSPOST_GATEWAY_URL)
     responseObserver: { info in print(info.status, info.requestId ?? "") } // every answer, for logs
 )
 ```
@@ -68,6 +69,7 @@ let client = try TradersPostClient(
 | `maxRetries` | `2` | See "Retries and idempotency". |
 | `session` | its own `URLSession` | A session you pass is yours to configure and invalidate; the client invalidates the one it made when it is released. |
 | `userAgentSuffix` | none | |
+| `gatewayURL` | `TRADERSPOST_GATEWAY_URL` | Streams only: connect to this gateway (`wss://relay.internal:8443`) instead of the address a session names; its scheme, host and port replace the session's, the path is kept, `http`/`https` mean `ws`/`wss`. A value with a path, query or credentials throws a configuration error. |
 | `trustedCertificates` | none | Certificate authorities to trust besides the system's, for requests and `client.stream`. Apple platforms for requests (on Linux add the CA to the system store); `NIOStreamTransport(trustedCertificates:)` takes it on Linux. |
 | `responseObserver` | none | Called with a `ResponseInfo` (`status`, lowercased `headers`, `requestId`, `idempotentReplayed`) for every answer, success or not, so a successful call's request id or an idempotent replay can be logged. |
 

@@ -1407,6 +1407,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
     /// The certificates the client was told to trust besides the system's: `client.stream` gives them to its default transport.
     let trustedCertificates: TrustedCertificates?
 
+    /// The gateway streams connect to instead of the address a session names, when one was given.
+    public let streamGateway: StreamGateway?
+
     /// A client that authenticates with a personal API token or an OAuth access token.
     ///
     /// - Parameters:
@@ -1421,6 +1424,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
     ///   - trustedCertificates: Certificate authorities to trust besides the system's (a private CA, a local API), for the requests and for
     ///     `client.stream`. Apple platforms only for the requests: on Linux Foundation has no hook, so this throws there (see `TrustedCertificates`).
     ///     Not with `session:`: a session is yours, give it `TrustedCertificates.sessionDelegate()`.
+    ///   - gatewayURL: Streams only: connect to this WebSocket gateway (`wss://relay.internal:8443`) instead of the address a session names, for a
+    ///     relay, a proxy or a local gateway. Its scheme, host and port replace the session's and the path is kept; `http` and `https` mean `ws` and
+    ///     `wss`. Left out, the `TRADERSPOST_GATEWAY_URL` environment variable. A value with a path, query or credentials throws.
     ///   - responseObserver: Called with the status, headers and request id of every answer, to log or to read `idempotentReplayed`.
     public init(
         token: String? = nil,
@@ -1430,10 +1436,12 @@ public final class TradersPostClient: TradersPostClientProtocol {
         session: URLSession? = nil,
         userAgentSuffix: String? = nil,
         trustedCertificates: TrustedCertificates? = nil,
+        gatewayURL: String? = nil,
         responseObserver: (@Sendable (ResponseInfo) -> Void)? = nil
     ) throws {
         let transport = try Transport(token: token, baseURL: baseURL, timeout: timeout, maxRetries: maxRetries, session: session, userAgentSuffix: userAgentSuffix, trustedCertificates: trustedCertificates, observer: responseObserver)
         self.trustedCertificates = trustedCertificates
+        self.streamGateway = try StreamGateway.resolve(gatewayURL)
         self.accountResource = AccountResource(transport: transport)
         self.brokersResource = BrokersResource(transport: transport)
         self.connectionAccountsResource = ConnectionAccountsResource(transport: transport)

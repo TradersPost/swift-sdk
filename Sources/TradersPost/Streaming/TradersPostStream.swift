@@ -27,9 +27,10 @@ public final class TradersPostStream: AsyncSequence, Sendable {
         options: StreamOptions = StreamOptions(),
         sessions: @escaping @Sendable () async throws -> StreamingSession,
         transport: any StreamTransport,
-        clock: any StreamClock = SystemStreamClock()
+        clock: any StreamClock = SystemStreamClock(),
+        gateway: StreamGateway? = nil
     ) {
-        runner = StreamRunner(endpoint: endpoint, subscriptions: subscriptions, options: options, sessions: sessions, transport: transport, clock: clock)
+        runner = StreamRunner(endpoint: endpoint, subscriptions: subscriptions, options: options, sessions: sessions, transport: transport, clock: clock, gateway: gateway)
     }
 
     deinit {
@@ -145,7 +146,8 @@ extension TradersPostClient {
             options: options,
             sessions: { [self] in try await streaming.open() },
             transport: transport ?? DefaultStreamTransport.make(trustedCertificates: trustedCertificates),
-            clock: clock
+            clock: clock,
+            gateway: streamGateway
         )
     }
 }
