@@ -1,5 +1,5 @@
 // swift-tools-version:6.0
-// The README quick start, compiled by CI against the generated package (swift build only, it is never run). A package of its own
+// The README quick start and the streaming example, compiled by CI against the generated package (swift build only, it is never run). A package of its own
 // because the generated Package.swift is not ours to edit. Build: swift build --package-path Examples/Quickstart
 
 import Foundation
@@ -10,7 +10,7 @@ let parent = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletin
 
 let package = Package(
     name: "Quickstart",
-    platforms: [.macOS(.v10_15)],
+    platforms: [.macOS(.v12)],
     dependencies: [
         .package(path: "../.."),
     ],
@@ -19,6 +19,14 @@ let package = Package(
             name: "Quickstart",
             dependencies: [.product(name: "TradersPost", package: parent)],
             path: "Sources/Quickstart"
+        ),
+        .executableTarget(
+            name: "Stream",
+            dependencies: [
+                .product(name: "TradersPost", package: parent),
+                .product(name: "TradersPostNIO", package: parent, condition: .when(platforms: [.linux])),
+            ],
+            path: "Sources/Stream"
         ),
     ],
     swiftLanguageModes: [.v6]

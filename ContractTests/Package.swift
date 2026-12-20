@@ -10,14 +10,17 @@ let parent = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletin
 
 let package = Package(
     name: "ContractTests",
-    platforms: [.macOS(.v10_15)],
+    platforms: [.macOS(.v12)],
     dependencies: [
         .package(path: ".."),
     ],
     targets: [
         .testTarget(
             name: "ContractTests",
-            dependencies: [.product(name: "TradersPost", package: parent)],
+            dependencies: [
+                .product(name: "TradersPost", package: parent),
+                .product(name: "TradersPostNIO", package: parent),
+            ],
             path: "Tests/ContractTests"
         ),
     ],

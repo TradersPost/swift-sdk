@@ -222,6 +222,48 @@ struct FakeAccount: AccountResourceProtocol {
 
 To build a `TradersPostError` in a double, use its public `init(kind:status:code:message:)`.
 
+## Streaming
+
+`client.stream(_:subscriptions:)` opens a live WebSocket stream of quotes, orders and positions and gives it to you as an `AsyncSequence` of `StreamEvent`. It opens a session, connects, subscribes, keeps the connection alive, renews its ticket before it ends and reconnects after a failure, so the loop below is all there is to write:
+
+```swift
+import TradersPost
+
+let client = try TradersPostClient()
+let stream = client.stream(.market, subscriptions: [.quotes(["AAPL", "MSFT"])])
+
+for try await event in stream {
+    switch event {
+    case let .message(.quote(quote)):
+        print(quote.quote.symbol, quote.quote.last ?? "-")
+    case let .message(.unknown(message)):
+        print("a message this version does not know:", message.type ?? "?")
+    case let .reconnecting(reconnect):
+        print("reconnecting in", reconnect.delay, "seconds")
+    default:
+        break
+    }
+}
+```
+
+- Use `.trading` with `.orders()`, `.positions()` or `.ordersAndPositions()` for order and position updates. Prices and quantities are strings, like everywhere in the SDK.
+- Leaving the loop (`break`, cancelling the task) closes the connection; `await stream.close()` does it from anywhere and is safe to call twice. `await stream.add(.quotes(["TSLA"]))` subscribes while connected.
+- A message of a type the SDK does not know, or cannot read, is `.message(.unknown(...))` with the JSON kept, never an error. Enums are open: a new value arrives as `.unrecognized("value")`.
+- The stream reconnects with a back-off and jitter, honouring `goodbye.reconnect_after_ms` and `Retry-After`, with a new session each time, and subscribes again. It ends with a `TradersPostStreamError` for a connection that must not be retried (`4400`, `4403`), for `4409` (replaced by another connection of yours; set `StreamOptions.reconnectWhenReplaced` to reconnect), and ends normally after `.ended(.idle)` (`4410`).
+- Events wait in a queue of `StreamOptions.queueLimit` (1000). When it is full the SDK stops reading the socket until you catch up, so no message is lost and memory is bounded; a consumer that stays away is cut off by the server and recovered from the snapshots after the reconnect.
+- The ticket is never in a log line or an error message.
+
+On Apple platforms the stream uses `URLSessionWebSocketTask`. Foundation on Linux has no working WebSocket, so on Linux add the `TradersPostNIO` product (SwiftNIO and WebSocketKit; the core package has no dependencies) and pass its transport:
+
+```swift
+import TradersPost
+import TradersPostNIO
+
+let stream = client.stream(.market, subscriptions: [.quotes(["AAPL"])], transport: NIOStreamTransport())
+```
+
+Tests use the `StreamTransport` and `StreamClock` protocols: pass your own as `transport:` and `clock:`.
+
 ## Safe trading
 
 - Preview a write before you send it: `previewEnable`, `previewCreate`, ... change nothing.
