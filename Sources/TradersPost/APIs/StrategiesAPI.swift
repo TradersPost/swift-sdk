@@ -13,8 +13,8 @@ internal class StrategiesAPI {
      Create a strategy
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesCreateOutcome
      */
@@ -34,8 +34,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesCreateOutcome> 
      */
@@ -66,8 +66,8 @@ internal class StrategiesAPI {
      Delete several strategies
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDeleteManyOutcome
      */
@@ -87,8 +87,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDeleteManyOutcome> 
      */
@@ -119,8 +119,8 @@ internal class StrategiesAPI {
      Delete a strategy
      
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDeleteOutcome
      */
@@ -140,8 +140,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDeleteOutcome> 
      */
@@ -175,8 +175,8 @@ internal class StrategiesAPI {
      
      - parameter id: (path) The id of the strategy. 
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesAccessDeleteManyOutcome
      */
@@ -197,8 +197,8 @@ internal class StrategiesAPI {
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesAccessDeleteManyOutcome> 
      */
@@ -232,8 +232,8 @@ internal class StrategiesAPI {
      Disable several strategies
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDisableManyOutcome
      */
@@ -253,8 +253,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDisableManyOutcome> 
      */
@@ -285,8 +285,8 @@ internal class StrategiesAPI {
      Disable a strategy
      
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesDisableOutcome
      */
@@ -306,8 +306,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesDisableOutcome> 
      */
@@ -340,8 +340,8 @@ internal class StrategiesAPI {
      Enable several strategies
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesEnableManyOutcome
      */
@@ -361,8 +361,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesEnableManyOutcome> 
      */
@@ -393,8 +393,8 @@ internal class StrategiesAPI {
      Enable a strategy
      
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesEnableOutcome
      */
@@ -414,8 +414,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesEnableOutcome> 
      */
@@ -543,8 +543,8 @@ internal class StrategiesAPI {
      
      - parameter id: (path) The id of the strategy. 
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesAccessGrantOutcome
      */
@@ -565,8 +565,8 @@ internal class StrategiesAPI {
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesAccessGrantOutcome> 
      */
@@ -737,8 +737,8 @@ internal class StrategiesAPI {
      Rotate a strategy webhook address
      
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesWebhookRotateOutcome
      */
@@ -758,8 +758,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesWebhookRotateOutcome> 
      */
@@ -792,8 +792,8 @@ internal class StrategiesAPI {
      Update a strategy
      
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter body: (body)  (optional)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: StrategiesUpdateOutcome
@@ -814,8 +814,8 @@ internal class StrategiesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the strategy. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter body: (body)  (optional)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<StrategiesUpdateOutcome> 

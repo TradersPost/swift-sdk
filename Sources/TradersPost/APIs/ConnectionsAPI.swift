@@ -13,8 +13,8 @@ internal class ConnectionsAPI {
      Create a connection
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsCreateOutcome
      */
@@ -34,8 +34,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsCreateOutcome> 
      */
@@ -66,8 +66,8 @@ internal class ConnectionsAPI {
      Delete a broker connection
      
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDeleteOutcome
      */
@@ -87,8 +87,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDeleteOutcome> 
      */
@@ -121,8 +121,8 @@ internal class ConnectionsAPI {
      Delete several broker connections
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDeleteManyOutcome
      */
@@ -142,8 +142,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDeleteManyOutcome> 
      */
@@ -174,8 +174,8 @@ internal class ConnectionsAPI {
      Disable a broker connection
      
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDisableOutcome
      */
@@ -195,8 +195,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDisableOutcome> 
      */
@@ -229,8 +229,8 @@ internal class ConnectionsAPI {
      Disable several broker connections
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsDisableManyOutcome
      */
@@ -250,8 +250,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsDisableManyOutcome> 
      */
@@ -282,8 +282,8 @@ internal class ConnectionsAPI {
      Enable a broker connection
      
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsEnableOutcome
      */
@@ -303,8 +303,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsEnableOutcome> 
      */
@@ -337,8 +337,8 @@ internal class ConnectionsAPI {
      Enable several broker connections
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsEnableManyOutcome
      */
@@ -358,8 +358,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsEnableManyOutcome> 
      */
@@ -497,8 +497,8 @@ internal class ConnectionsAPI {
      Lock the entries of a connection
      
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter body: (body)  (optional)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsLockOutcome
@@ -519,8 +519,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter id: (path) The id of the connection. 
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter body: (body)  (optional)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsLockOutcome> 
@@ -555,8 +555,8 @@ internal class ConnectionsAPI {
      Lock the entries of several connections
      
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: ConnectionsLockManyOutcome
      */
@@ -576,8 +576,8 @@ internal class ConnectionsAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int), Idempotent-Replayed(String)]
      - parameter body: (body)  
-     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
-     - parameter dryRun: (query) When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
+     - parameter idempotencyKey: (header) Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. (optional)
+     - parameter dryRun: (query) When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`. (optional, default to false)
      - parameter apiConfiguration: The configuration for the http request.
      - returns: RequestBuilder<ConnectionsLockManyOutcome> 
      */

@@ -90,7 +90,7 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
 
     /// True only for a write that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body after
     /// the request was sent, a 408, a bare 502, 503 or 504 (a 503 without `Retry-After`, or one that says `outcome_unknown` or
-    /// `Idempotency-Key-Kept: true`). It is never true for a read, for a 4xx other than 408, or for a failure before the request was sent,
+    /// `Idempotency-Key-Kept: true`). Only an order or position write is unknown after any other 5xx: a 500 on another write is a definitive failure, whatever its body says. It is never true for a read, for a 4xx other than 408, or for a failure before the request was sent,
     /// and never together with `retryable`.
     ///
     /// When `outcomeUnknown` is true the call may have been applied: read the state, or repeat it with the same idempotency key; never
@@ -177,7 +177,7 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
 
         switch kind {
         case .rateLimited:
-            retryable = brokerOrder ? !flagged : true
+            retryable = true
         case .server:
             if brokerOrder || ![502, 503, 504].contains(status ?? 0) {
                 retryable = false
@@ -210,7 +210,7 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
         case .connection, .timeout:
             unknown = !beforeSend
         case .server:
-            unknown = flagged || kept || status == 502 || status == 504 || (status == 503 && retryAfter == nil)
+            unknown = [502, 503, 504].contains(status ?? 0) && (flagged || kept || status != 503 || retryAfter == nil)
         default:
             unknown = status == 408
         }

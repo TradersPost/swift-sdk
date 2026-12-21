@@ -1646,8 +1646,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
     ///     `client.stream`. Apple platforms only for the requests: on Linux Foundation has no hook, so this throws there (see `TrustedCertificates`).
     ///     Not with `session:`: a session is yours, give it `TrustedCertificates.sessionDelegate()`.
     ///   - gatewayURL: Streams only: connect to this WebSocket gateway (`wss://relay.internal:8443`) instead of the address a session names, for a
-    ///     relay, a proxy or a local gateway. Its scheme, host and port replace the session's and the path is kept; `http` and `https` mean `ws` and
-    ///     `wss`. Left out, the address the session names. A value with a path, query or credentials throws.
+    ///     relay, a proxy or a local gateway. Its scheme, host and port replace the session's and its path, if any, goes in front of the stream path; `http` and `https` mean `ws` and
+    ///     `wss`. Left out, the address the session names. A value with a query or credentials throws.
     ///   - responseObserver: Called with the status, headers and request id of every answer, to log or to read `idempotentReplayed`.
     public init(
         token: String? = nil,

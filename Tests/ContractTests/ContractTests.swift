@@ -566,7 +566,7 @@ final class ContractTests: XCTestCase {
 
         // A variable that is not a URL is a configuration error.
         XCTAssertThrowsError(try TradersPostClient.fromEnvironment(environment: ["TRADERSPOST_TOKEN": "t", "TRADERSPOST_BASE_URL": "not a url"]))
-        XCTAssertThrowsError(try TradersPostClient.fromEnvironment(environment: ["TRADERSPOST_TOKEN": "t", "TRADERSPOST_GATEWAY_URL": "wss://x/path"]))
+        XCTAssertThrowsError(try TradersPostClient.fromEnvironment(environment: ["TRADERSPOST_TOKEN": "t", "TRADERSPOST_GATEWAY_URL": "wss://x/path?a=1"]))
     }
 
     func testAnObserverSeesTheStatusAndTheHeadersOfEveryAnswer() async throws {
@@ -689,6 +689,42 @@ final class ContractTests: XCTestCase {
                 XCTAssertEqual(error.outcomeUnknown, call != .read && call != .orderPreview && sent, "\(call) after \(code)")
                 XCTAssertFalse(error.outcomeUnknown && error.retryable)
             }
+        }
+    }
+
+    /// The five facts of the one rule that all nine SDKs pin.
+    func testThePinnedOutcomeUnknownRule() async throws {
+        func advice(_ call: Call, _ status: Int, _ headers: [String: String] = [:]) async throws -> (unknown: Bool, retryable: Bool) {
+            let error = await failure { try await call.run(try stubbed(status: status, headers: headers, body: "{}")) }
+
+            return (error.outcomeUnknown, error.retryable)
+        }
+
+        let plain500Order = try await advice(.order, 500)
+        XCTAssertTrue(plain500Order.unknown, "a plain 500 on an order write may have reached the broker")
+        XCTAssertFalse(plain500Order.retryable)
+
+        let plain500Write = try await advice(.write, 500)
+        XCTAssertFalse(plain500Write.unknown, "a plain 500 on another write is a definitive failure")
+        XCTAssertFalse(plain500Write.retryable)
+
+        let flagged500 = await failure { try await Call.write.run(try stubbed(status: 500, body: #"{"status":500,"code":"x","title":"x","type":"about:blank","outcome_unknown":true}"#)) }
+        XCTAssertFalse(flagged500.outcomeUnknown, "a 500 on a non-order write is never unknown, even when the body says so")
+
+        let flagged500Order = await failure { try await Call.order.run(try stubbed(status: 500, body: #"{"outcome_unknown":true}"#)) }
+        XCTAssertTrue(flagged500Order.outcomeUnknown)
+
+        let bare503 = try await advice(.write, 503)
+        XCTAssertTrue(bare503.unknown, "a bare 503 on a write may have been applied")
+        XCTAssertFalse(bare503.retryable)
+
+        let retryAfter503 = try await advice(.write, 503, ["Retry-After": "2"])
+        XCTAssertTrue(retryAfter503.retryable, "a 503 with Retry-After on a non-order write is retryable")
+        XCTAssertFalse(retryAfter503.unknown)
+
+        for status in [408, 429, 500, 502, 503, 504] {
+            let read = try await advice(.read, status)
+            XCTAssertFalse(read.unknown, "a read is never unknown (\(status))")
         }
     }
 
@@ -845,9 +881,29 @@ final class ContractTests: XCTestCase {
         _ = try await client.account.get()
         XCTAssertNil(StubProtocol.lastHeaders["X-Trace-Id"], "the header belonged to the first call")
 
-        for name in ["Authorization", "content-type", "ACCEPT", "Idempotency-Key"] {
-            let error = await failure { try await client.account.get(options: RequestOptions(headers: [name: "x"])) }
-            XCTAssertEqual(error.kind, .invalidArgument, name)
+        let before = StubProtocol.count
+
+        for name in ["Authorization", "content-type", "ACCEPT", "User-Agent", "idempotency-key"] {
+            let read = await failure { try await client.account.get(options: RequestOptions(headers: [name: "x"])) }
+            let write = await failure { try await client.strategies.enable(id: strategy, options: RequestOptions(headers: [name: "x"])) }
+            let preview = await failure { try await client.strategies.previewEnable(id: strategy, options: RequestOptions(headers: [name: "x"])) }
+
+            for refused in [read, write, preview] {
+                XCTAssertEqual(refused.kind, .invalidArgument, name)
+                XCTAssertNil(refused.status, name)
+            }
+        }
+
+        XCTAssertEqual(StubProtocol.count, before, "a protected header is refused before anything is sent")
+    }
+
+    func testThePathOfTheBaseURLIsAPrefixOfEveryRequestAndATrailingSlashAddsNoSecondOne() async throws {
+        for base in ["https://proxy.example/tp", "https://proxy.example/tp/", "https://proxy.example/tp//"] {
+            let client = try stubbed(body: StubProtocol.account, baseURL: URL(string: base))
+
+            _ = try await client.account.get()
+
+            XCTAssertEqual(StubProtocol.lastURL?.absoluteString, "https://proxy.example/tp/v1/account", base)
         }
     }
 

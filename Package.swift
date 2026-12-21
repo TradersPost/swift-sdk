@@ -48,16 +48,32 @@ let package = Package(
             // The real gateway frames every SDK is tested against: the same file in each, from contract/real-frames.json (bin/dev sdk:frames).
             resources: [.copy("real-frames.json")]
         ),
-        // The README quick start and the streaming example, compiled by CI (never run): swift build --target QuickstartExample --target StreamExample
+        // The runnable examples: the README quick start, a dry run, another environment and the two streams. CI compiles them and never runs
+        // them: swift build --target QuickstartExample --target DryRunOrderExample --target AnotherEnvironmentExample --target StreamOrdersExample --target StreamQuotesExample
         .executableTarget(
             name: "QuickstartExample",
             dependencies: ["TradersPost"],
-            path: "Examples/Quickstart/Sources/Quickstart"
+            path: "Examples/Quickstart"
         ),
         .executableTarget(
-            name: "StreamExample",
+            name: "DryRunOrderExample",
             dependencies: ["TradersPost"],
-            path: "Examples/Quickstart/Sources/Stream"
+            path: "Examples/DryRunOrder"
+        ),
+        .executableTarget(
+            name: "AnotherEnvironmentExample",
+            dependencies: ["TradersPost"],
+            path: "Examples/AnotherEnvironment"
+        ),
+        .executableTarget(
+            name: "StreamOrdersExample",
+            dependencies: ["TradersPost"],
+            path: "Examples/StreamOrders"
+        ),
+        .executableTarget(
+            name: "StreamQuotesExample",
+            dependencies: ["TradersPost"],
+            path: "Examples/StreamQuotes"
         ),
     ],
     swiftLanguageModes: [.v6]
