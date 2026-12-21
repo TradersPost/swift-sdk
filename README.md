@@ -6,7 +6,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | | |
 |---|---|
 | Package | Swift Package Manager (product and module `TradersPost`) |
-| Requires | Swift 6.0 or newer (tools 6.0); macOS 10.15, iOS 13 or newer, or Linux. Built and tested with Swift 6.0 on Linux. |
+| Requires | Swift 6.0 or newer (tools 6.0); macOS 12, iOS 15, tvOS 15, watchOS 8 or newer, or Linux. Built and tested with Swift 6.0 and 6.1 on Linux, and on macOS. |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
 | Status | **Preview.** Not published to the Swift Package Index yet. |
 
@@ -70,7 +70,7 @@ let client = try TradersPostClient(
 | `session` | its own `URLSession` | A session you pass is yours to configure and invalidate; the client invalidates the one it made when it is released. |
 | `userAgentSuffix` | none | |
 | `gatewayURL` | the address the session names | Streams only (never read from the environment): connect to this gateway (`wss://relay.internal:8443`) instead of the address a session names; its scheme, host and port replace the session's, the path is kept, `http`/`https` mean `ws`/`wss`. A value with a path, query or credentials throws a configuration error. |
-| `trustedCertificates` | none | Certificate authorities to trust besides the system's, for requests and `client.stream`. Apple platforms for requests (on Linux add the CA to the system store); `client.stream` takes it on Linux too. |
+| `trustedCertificates` | none | Certificate authorities to trust besides the system's, for requests and `client.stream`. Apple platforms for requests (on Linux add the CA to the system store); `client.stream` takes it on Linux too. Not together with `session:` (a session is yours: give it `TrustedCertificates.sessionDelegate()`). |
 | `responseObserver` | none | Called with a `ResponseInfo` (`status`, lowercased `headers`, `requestId`, `idempotentReplayed`) for every answer, success or not, so a successful call's request id or an idempotent replay can be logged. |
 
 `TradersPostClient` is `Sendable`: make one and share it between tasks. There is nothing to close.
@@ -312,7 +312,7 @@ for try await event in stream {
 ```
 
 - Use `.trading` with `.orders()`, `.positions()` or `.ordersAndPositions()` for order and position updates. Prices and quantities are strings, like everywhere in the SDK.
-- Leaving the loop (`break`, cancelling the task) closes the connection; `await stream.close()` does it from anywhere and is safe to call twice. `await stream.add(.quotes(["TSLA"]))` subscribes while connected.
+- Leaving the loop (`break`, cancelling the task) closes the connection; `await stream.close()` does it from anywhere and is safe to call twice. `await stream.add(.quotes(["TSLA"]))` (or `subscribe`) subscribes while connected, `unsubscribe(_:)` and `update(_:_:)` take the handle it returned, and `resync()` (trading stream) asks for the snapshots again after a gap in `seq`.
 - A message of a type the SDK does not know, or cannot read, is `.message(.unknown(...))` with the JSON kept, never an error. Enums are open: a new value arrives as `.unrecognized("value")`.
 - The stream reconnects with an exponential back-off and jitter, never sooner than `StreamOptions.minReconnectDelay` (1 second, also after a clean close or a connection that closes at once), honouring `goodbye.reconnect_after_ms` and `Retry-After` (up to an hour), with a new session each time (one session opened per reconnect, and one renewal per session), and subscribes again. Only a connection that stayed up for `stableAfter` (30 seconds) starts the back-off over. It stops for good, without asking the API again, on a 401, 403 or 422 when opening the session, a handshake the gateway refuses with an HTTP 4xx (any but 408, 425 and 429, which are retried; a 401 is retried once, with a new session, and a second one in a row ends the stream; the count starts over after a connection that reached `hello`), `4403` and, unless `reconnectWhenReplaced` is set, `4409`. It ends with a `TradersPostStreamError` for a connection that must not be retried (`4400`, `4403`), for `4409` (replaced by another connection of yours; set `StreamOptions.reconnectWhenReplaced` to reconnect), and ends normally after `.ended(.idle)` (`4410`).
 - Events wait in a queue of `StreamOptions.queueLimit` (1000). When it is full the SDK stops reading the socket until you catch up, so no message is lost and memory is bounded; a consumer that stays away is cut off by the server and recovered from the snapshots after the reconnect.
