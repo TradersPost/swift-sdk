@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// The version of this SDK, sent in the User-Agent.
-let tradersPostSDKVersion = "0.1.0"
+let tradersPostSDKVersion = "0.2.0"
 
 extension TradersPostClient {
     /// The API the client talks to unless `baseURL` says otherwise.

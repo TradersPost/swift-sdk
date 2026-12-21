@@ -15,7 +15,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 Add the repository as a Swift Package Manager dependency:
 
 ```swift
-.package(url: "https://github.com/TradersPost/traderspost-swift", from: "0.1.0")
+.package(url: "https://github.com/TradersPost/traderspost-swift", from: "0.2.0")
 ```
 
 Then add the one library product to your target: `.product(name: "TradersPost", package: "traderspost-swift")`, and `import TradersPost`. It is the only product: Linux streaming needs nothing more.
