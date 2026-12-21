@@ -48,16 +48,21 @@ final class ClientConfiguration: TradersPostAPIConfiguration, @unchecked Sendabl
     let timeout: TimeInterval
     private let again: @Sendable (TimeInterval?, [String: String], (@Sendable (ResponseInfo) -> Void)?) -> ClientConfiguration
 
-    init(baseURL: String, token: String, userAgent: String, timeout: TimeInterval, box: SessionBox, observer: (@Sendable (ResponseInfo) -> Void)?) {
+    init(baseURL: String, token: String, userAgent: String, timeout: TimeInterval, box: SessionBox, observer: (@Sendable (ResponseInfo) -> Void)?, codableHelper: CodableHelper? = nil) {
         self.box = box
         self.timeout = timeout
+
+        // A call with its own options is a configuration of its own that shares this one's codec: a codec of its own would build its
+        // date formatter and decoder again on every call.
+        let helper = codableHelper ?? Self.codec()
+
         self.again = { own, headers, extra in
             let both: @Sendable (ResponseInfo) -> Void = { info in
                 observer?(info)
                 extra?(info)
             }
 
-            let configuration = ClientConfiguration(baseURL: baseURL, token: token, userAgent: userAgent, timeout: own ?? timeout, box: box, observer: both)
+            let configuration = ClientConfiguration(baseURL: baseURL, token: token, userAgent: userAgent, timeout: own ?? timeout, box: box, observer: both, codableHelper: helper)
 
             for (name, value) in headers {
                 configuration.customHeaders[name] = value
@@ -65,13 +70,6 @@ final class ClientConfiguration: TradersPostAPIConfiguration, @unchecked Sendabl
 
             return configuration
         }
-
-        // The same body must be the same bytes, or a repeat by the caller under the same Idempotency-Key is refused as a different request.
-        let helper = CodableHelper()
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        encoder.dateEncodingStrategy = .formatted(helper.dateFormatter)
-        helper.jsonEncoder = encoder
 
         super.init(
             basePath: baseURL,
@@ -81,6 +79,23 @@ final class ClientConfiguration: TradersPostAPIConfiguration, @unchecked Sendabl
             codableHelper: helper,
             interceptor: ObserverInterceptor(observer)
         )
+    }
+
+    /// The encoder writes the same body as the same bytes, or a repeat by the caller under the same Idempotency-Key is refused as a
+    /// different request; the decoder reads timestamps without a date formatter.
+    private static func codec() -> CodableHelper {
+        let helper = CodableHelper()
+        let formatter = helper.dateFormatter
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .formatted(formatter)
+        helper.jsonEncoder = encoder
+
+        let decoder = JSONDecoder.reading(timestampsAs: formatter)
+        helper.jsonDecoder = decoder
+
+        return helper
     }
 
     /// The same configuration for one call: its own timeout and extra headers, and `extra` told of each answer.
@@ -128,6 +143,8 @@ final class TradersPostVoidRequestBuilder<T: Sendable>: URLSessionRequestBuilder
 enum Wire {
     private static let uuid = try! NSRegularExpression(pattern: "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
 
+    private static let quotedUUID = try! NSRegularExpression(pattern: "\"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\"")
+
     /// The timeout, and every id in lower case: `UUID.uuidString` is upper case in Swift and the API's ids are lower case. Ids are
     /// lowered in the path, in the query, and where a JSON string is nothing but an id.
     static func prepare(_ request: URLRequest, with configuration: ClientConfiguration?) -> URLRequest {
@@ -147,7 +164,11 @@ enum Wire {
         }
 
         if let body = request.httpBody, let text = String(data: body, encoding: .utf8) {
-            request.httpBody = Data(lowerStrings(text).utf8)
+            let lowered = lowerStrings(text)
+
+            if lowered != text {
+                request.httpBody = Data(lowered.utf8)
+            }
         }
 
         return request
@@ -159,10 +180,9 @@ enum Wire {
 
     /// Lowers a UUID only where it is the whole of a JSON string.
     static func lowerStrings(_ text: String) -> String {
-        let pattern = try! NSRegularExpression(pattern: "\"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\"")
         var result = text
 
-        for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        for match in quotedUUID.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
             if let range = Range(match.range, in: result) {
                 result.replaceSubrange(range, with: result[range].lowercased())
             }

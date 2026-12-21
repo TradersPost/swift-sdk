@@ -51,16 +51,15 @@ jobs:
       - name: The README quick start is the example, and the example compiles
         timeout-minutes: 20
         run: |
-          node contract/check-readme.js README.md Examples/Quickstart/Sources/Quickstart/main.swift swift
-          swift build --target QuickstartExample --target StreamExample -Xswiftc -warnings-as-errors
+          node contract/check-readme.js README.md Examples/Quickstart/main.swift swift
+          swift build --target QuickstartExample --target DryRunOrderExample --target AnotherEnvironmentExample --target StreamOrdersExample --target StreamQuotesExample -Xswiftc -warnings-as-errors
       - name: Start the contract mock of the API
         timeout-minutes: 5
+        shell: bash
         run: |
           nohup node contract/server.js 8089 > mock.log 2>&1 &
-          for _ in $(seq 1 50); do
-            curl -s -o /dev/null http://127.0.0.1:8089/__requests && exit 0
-            sleep 0.2
-          done
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8089/__requests >/dev/null && exit 0; sleep 0.2; done
+          cat mock.log
           echo 'the contract mock did not start' >&2
           exit 1
       - name: Contract tests
@@ -84,16 +83,15 @@ jobs:
       - name: The README quick start is the example, and the example compiles
         timeout-minutes: 20
         run: |
-          node contract/check-readme.js README.md Examples/Quickstart/Sources/Quickstart/main.swift swift
-          swift build --target QuickstartExample --target StreamExample
+          node contract/check-readme.js README.md Examples/Quickstart/main.swift swift
+          swift build --target QuickstartExample --target DryRunOrderExample --target AnotherEnvironmentExample --target StreamOrdersExample --target StreamQuotesExample
       - name: Start the contract mock of the API
         timeout-minutes: 5
+        shell: bash
         run: |
           nohup node contract/server.js 8089 > mock.log 2>&1 &
-          for _ in $(seq 1 50); do
-            curl -s -o /dev/null http://127.0.0.1:8089/__requests && exit 0
-            sleep 0.2
-          done
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8089/__requests >/dev/null && exit 0; sleep 0.2; done
+          cat mock.log
           echo 'the contract mock did not start' >&2
           exit 1
       - name: Contract tests

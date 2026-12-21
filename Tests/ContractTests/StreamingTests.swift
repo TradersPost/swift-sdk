@@ -1401,6 +1401,10 @@ final class StreamingTests: XCTestCase {
             ("https://relay.internal", "wss://relay.internal/stream/trading"),
             ("http://localhost:8080/", "ws://localhost:8080/stream/trading"),
             ("WSS://Relay.internal:8443", "wss://relay.internal:8443/stream/trading"),
+            // A path on the gateway is a prefix of the stream path, as the path of the base URL is for the requests; a trailing slash adds no second one.
+            ("https://proxy.example/tp", "wss://proxy.example/tp/stream/trading"),
+            ("https://proxy.example/tp/", "wss://proxy.example/tp/stream/trading"),
+            ("wss://proxy.example:8443/a/b//", "wss://proxy.example:8443/a/b/stream/trading"),
         ]
 
         for (gateway, expected) in cases {
@@ -1420,11 +1424,11 @@ final class StreamingTests: XCTestCase {
         }
     }
 
-    func testAGatewayWithAPathQueryCredentialsOrAnotherSchemeIsRefusedAtOnce() throws {
-        for bad in ["wss://relay.internal/ws", "wss://relay.internal?a=1", "wss://user:pw@relay.internal", "ftp://relay.internal", "relay.internal", "wss://relay.internal#x", ""] {
+    func testAGatewayWithAQueryCredentialsOrAnotherSchemeIsRefusedAtOnce() throws {
+        for bad in ["wss://relay.internal/ws?a=1", "wss://relay.internal?a=1", "wss://user:pw@relay.internal", "ftp://relay.internal", "relay.internal", "wss://relay.internal#x", ""] {
             XCTAssertThrowsError(try StreamGateway(bad), bad) { error in
                 XCTAssertEqual((error as? TradersPostError)?.kind, .configuration)
-                XCTAssertTrue("\(error)".contains("is not a ws, wss, http or https address without a path") || (error as? TradersPostError)?.message.contains("without a path") == true)
+                XCTAssertTrue((error as? TradersPostError)?.message.contains("is not a ws, wss, http or https address") == true)
             }
 
             XCTAssertThrowsError(try TradersPostClient(token: "t", gatewayURL: bad), bad)
@@ -1438,7 +1442,7 @@ final class StreamingTests: XCTestCase {
         XCTAssertNil(try TradersPostClient(token: "t").streamGateway, "the environment variable is ignored")
         XCTAssertEqual(try TradersPostClient(token: "t", gatewayURL: "wss://option.internal").streamGateway?.host, "option.internal")
 
-        setenv("TRADERSPOST_GATEWAY_URL", "wss://relay.internal/path", 1)
+        setenv("TRADERSPOST_GATEWAY_URL", "ftp://relay.internal/path", 1)
         XCTAssertNoThrow(try TradersPostClient(token: "t"), "a bad value there is not even looked at")
     }
 

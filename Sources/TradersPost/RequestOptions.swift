@@ -20,8 +20,8 @@ public struct RequestOptions: Sendable {
     /// A read or a dry run refuses it: the call throws a `TradersPostError` of kind `.invalidArgument`, it is not silently ignored.
     public var idempotencyKey: String?
 
-    /// Extra request headers, for example a trace id. `Authorization`, `Content-Type`, `Accept` and `Idempotency-Key` cannot be set
-    /// here (use `idempotencyKey` for the last one): naming one throws a `TradersPostError` of kind `.invalidArgument`.
+    /// Extra request headers, for example a trace id. `Authorization`, `Content-Type`, `Accept`, `User-Agent` and `Idempotency-Key` cannot be set
+    /// here (use `userAgentSuffix` of the client to add to the User-Agent, `idempotencyKey` for the last one): naming one throws a `TradersPostError` of kind `.invalidArgument`.
     public var headers: [String: String]
 
     /// Called with the status, the headers and the request id of the answer of this call.
@@ -40,7 +40,7 @@ public struct RequestOptions: Sendable {
     }
 
     /// The headers a caller cannot set, lowercased.
-    static let reserved: Set<String> = ["authorization", "content-type", "accept", "idempotency-key"]
+    static let reserved: Set<String> = ["authorization", "content-type", "accept", "user-agent", "idempotency-key"]
 
     /// Refuses what cannot be sent, before anything is.
     func validate(write: Bool) throws {

@@ -591,7 +591,7 @@ extension StreamMessage {
     /// Reads one text frame of the stream, as the stream does: a message it does not know, or cannot read, is `.unknown` with the JSON.
     /// For a test, or to replay messages you stored.
     public static func decode(_ text: String) -> StreamMessage {
-        StreamMessageParser.parse(text, decoder: CodableHelper().jsonDecoder)
+        StreamMessageParser.parse(text, decoder: JSONDecoder.forStream())
     }
 }
 

@@ -154,7 +154,16 @@ final class Latch: @unchecked Sendable {
     private let lock = NSLock()
     private var raisedAlready = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
-    private var callbacks: [@Sendable () -> Void] = []
+    private var callbacks: [Int: @Sendable () -> Void] = [:]
+    private var next = 0
+
+    /// How many callbacks wait to be told: a test that a caller which asks and stops waiting does not leave its callback behind.
+    var pendingCallbacks: Int {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return callbacks.count
+    }
 
     var isRaised: Bool {
         lock.lock()
@@ -171,9 +180,9 @@ final class Latch: @unchecked Sendable {
         }
         raisedAlready = true
         let waiting = waiters
-        let told = callbacks
+        let told = callbacks.values
         waiters = []
-        callbacks = []
+        callbacks = [:]
         lock.unlock()
 
         waiting.forEach { $0.resume() }
@@ -193,15 +202,31 @@ final class Latch: @unchecked Sendable {
         }
     }
 
-    func onRaise(_ callback: @escaping @Sendable () -> Void) {
+    /// Tells `callback` once the latch is raised, at once if it is. Returns what `forget` takes to stop waiting to tell it.
+    @discardableResult
+    func onRaise(_ callback: @escaping @Sendable () -> Void) -> Int {
         lock.lock()
         if raisedAlready {
             lock.unlock()
             callback()
-        } else {
-            callbacks.append(callback)
-            lock.unlock()
+
+            return -1
         }
+
+        let id = next
+        next += 1
+        callbacks[id] = callback
+        lock.unlock()
+
+        return id
+    }
+
+    /// The callback of `onRaise` is not wanted any more: without this, one that is asked for on every frame of a connection would
+    /// stay, and with it everything it holds, until the connection ends.
+    func forget(_ id: Int) {
+        lock.lock()
+        callbacks[id] = nil
+        lock.unlock()
     }
 }
 
@@ -212,7 +237,9 @@ func race<Value: Sendable>(_ operation: @escaping @Sendable () async throws -> V
     let box = RaceBox<Value>()
     let task = Task { box.finish(await Result { try await operation() }) }
 
-    stop.onRaise { box.finish(nil) }
+    let registration = stop.onRaise { box.finish(nil) }
+
+    defer { stop.forget(registration) }
 
     let outcome = await withTaskCancellationHandler {
         await box.wait()

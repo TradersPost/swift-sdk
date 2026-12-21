@@ -94,7 +94,7 @@ final class StreamRunner: Sendable {
         self.transport = transport
         self.clock = clock
         self.queue = BoundedQueue(limit: options.queueLimit)
-        self.decoder = CodableHelper().jsonDecoder
+        self.decoder = JSONDecoder.forStream()
     }
 
     /// Adds a subscription: sent now when connected, and after every reconnect.
