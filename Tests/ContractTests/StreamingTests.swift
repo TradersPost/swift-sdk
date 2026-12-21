@@ -304,6 +304,19 @@ private final class Sessions: @unchecked Sendable {
     }
 }
 
+private let paperAccountId = "7b2e4c10-9d3a-4f58-8a61-2c5d0e9f1b34"
+
+/// A session of a user with only a TradersPost Paper account: it carries quotes, so the market endpoint alone.
+private func marketOnlySession() async throws -> StreamingSession {
+    var session = try await Sessions().open()
+    session.endpoints.trading = nil
+    session.accounts = [StreamingAccount(connectionAccountId: paperAccountId, mode: .paper, brokerSlug: "traderspost", platformBrokerSlug: "traderspost", name: "Paper", channels: [.quotes])]
+    XCTAssertEqual(session.accounts.first?.channels, [.quotes])
+    XCTAssertNil(session.endpoints.trading)
+
+    return session
+}
+
 private func hello(expiresIn: TimeInterval = 900) -> String {
     let formatter = ISO8601DateFormatter()
 
@@ -656,6 +669,85 @@ final class StreamingTests: XCTestCase {
         } catch let error as TradersPostStreamError {
             XCTAssertEqual(error.kind, .noScope)
         }
+    }
+
+    func testAMarketOnlySessionOfAPaperAccountDeliversItsQuotesForAllAccounts() async throws {
+        let connection = FakeConnection()
+        let transport = FakeTransport([.connection(connection)])
+        let stream = TradersPostStream(
+            endpoint: .market, subscriptions: [.quotes(["AAPL"])], options: options(),
+            sessions: { try await marketOnlySession() }, transport: transport, clock: ManualClock()
+        )
+        var iterator = stream.makeAsyncIterator()
+
+        let paperHello = hello().replacingOccurrences(of: #""accounts":[]"#, with: #""accounts":[{"connection_account_id":"\#(paperAccountId)","mode":"paper","broker_slug":"traderspost","platform_broker_slug":"traderspost","channels":["quotes"]}]"#)
+        connection.push(paperHello)
+        connection.push(quote.replacingOccurrences(of: #""connection_account_id":"5d1a7c93-0b8e-4a26-b7f4-6e3c9d02a148","mode":"paper","broker_slug":"alpaca","platform_broker_slug":"alpaca""#, with: #""connection_account_id":"\#(paperAccountId)","mode":"paper","broker_slug":"traderspost","platform_broker_slug":"traderspost""#))
+
+        guard case .message(.hello(let hello)) = try await nextEvent(&iterator) else { return XCTFail("expected hello") }
+        XCTAssertEqual(hello.accounts.map(\.connectionAccountId), [paperAccountId])
+        XCTAssertEqual(hello.accounts.first?.channels, [.quotes])
+
+        await until("the subscribe") { connection.sent.count >= 1 }
+
+        let command = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(connection.sent[0].utf8)) as? [String: Any])
+        XCTAssertEqual(command["channels"] as? [String], ["quotes"])
+        XCTAssertNil(command["accounts"], "accounts all is the default")
+
+        guard case .message(.quote(let q)) = try await nextEvent(&iterator) else { return XCTFail("expected a quote") }
+        XCTAssertEqual(q.source.connectionAccountId, paperAccountId)
+        XCTAssertEqual(q.quote.symbol, "AAPL")
+
+        XCTAssertEqual(transport.connects.map(\.url.absoluteString), ["wss://stream.test/stream/market"])
+
+        await stream.close()
+    }
+
+    func testASourcesOnlySubscriptionNamesNoAccounts() async throws {
+        let connection = FakeConnection()
+        let transport = FakeTransport([.connection(connection)])
+        let stream = TradersPostStream(
+            endpoint: .market, subscriptions: [.quotes(["AAPL"], sources: ["massive"])], options: options(),
+            sessions: { try await marketOnlySession() }, transport: transport, clock: ManualClock()
+        )
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello().replacingOccurrences(of: #""sources":[]"#, with: #""sources":[{"source":"massive","channels":["quotes"]},{"source":"traderspost","channels":["quotes"]}]"#))
+        connection.push(quote.replacingOccurrences(of: #""connection_account_id":"5d1a7c93-0b8e-4a26-b7f4-6e3c9d02a148","mode":"paper","broker_slug":"alpaca","platform_broker_slug":"alpaca""#, with: #""source":"massive""#))
+
+        guard case .message(.hello(let hello)) = try await nextEvent(&iterator) else { return XCTFail("expected hello") }
+        XCTAssertEqual(hello.sources.map(\.source), ["massive", "traderspost"])
+
+        await until("the subscribe") { connection.sent.count >= 1 }
+
+        let command = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(connection.sent[0].utf8)) as? [String: Any])
+        XCTAssertEqual(command["sources"] as? [String], ["massive"])
+
+        guard case .message(.quote(let q)) = try await nextEvent(&iterator) else { return XCTFail("expected a quote") }
+        XCTAssertEqual(q.source.source, "massive")
+        XCTAssertNil(q.source.connectionAccountId)
+
+        await stream.close()
+    }
+
+    func testTheTradingStreamOfASessionWithoutATradingEndpointFailsAtOnceWithAReadableError() async throws {
+        let transport = FakeTransport([])
+        let stream = TradersPostStream(
+            endpoint: .trading, subscriptions: [.ordersAndPositions()], options: options(),
+            sessions: { try await marketOnlySession() }, transport: transport, clock: ManualClock()
+        )
+        var iterator = stream.makeAsyncIterator()
+
+        do {
+            _ = try await nextEvent(&iterator)
+            XCTFail("expected a failure")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .noScope)
+            XCTAssertTrue(error.message.contains("no trading endpoint"), error.message)
+            XCTAssertTrue(error.message.contains("carries quotes only"), error.message)
+        }
+
+        XCTAssertTrue(transport.connects.isEmpty, "nothing is connected and nothing is retried")
     }
 
     // MARK: liveness

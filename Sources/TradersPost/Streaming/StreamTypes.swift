@@ -79,7 +79,8 @@ public struct TradersPostStreamError: Error, Sendable, LocalizedError, CustomStr
         case replaced
         /// A session could not be opened and retrying cannot help (the token, a scope, `streaming_not_available`).
         case session
-        /// The token has no scope for this endpoint.
+        /// The session has no endpoint for this stream: the token lacks its scope, or (the trading endpoint) none of its accounts carries orders and positions.
+        /// TradersPost Paper carries quotes only, so a Paper-only session has the market endpoint and no trading endpoint.
         case noScope
         /// There is no WebSocket transport (a platform that is neither Apple nor Linux), or the server did not speak the protocol.
         case unavailable

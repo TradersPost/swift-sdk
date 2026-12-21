@@ -18,6 +18,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The pinned Linux Swift versions build the library, the tests and the examples with warnings as errors, so none comes back
+# unseen (SwiftPM suppresses a dependency's warnings). macOS runs on macos-latest, which floats, so a warning there does not fail.
 jobs:
   linux:
     name: Swift ${{ matrix.swift }} on Linux
@@ -32,12 +34,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Build
         timeout-minutes: 20
-        run: swift build
+        run: swift build --build-tests -Xswiftc -warnings-as-errors
       - name: No generated wrapper type is public
         timeout-minutes: 10
         run: |
           # Swift 6.1 also emits a graph for the test modules, which fail to load unless they are built.
-          swift build --build-tests
+          swift build --build-tests -Xswiftc -warnings-as-errors
           swift package dump-symbol-graph
           if grep -qE '"[A-Za-z]+(Written|Previewed|Outcome)"' .build/*/symbolgraph/TradersPost.symbols.json; then
             echo 'a generated Written, Previewed or Outcome type is public' >&2
@@ -50,7 +52,7 @@ jobs:
         timeout-minutes: 20
         run: |
           node contract/check-readme.js README.md Examples/Quickstart/Sources/Quickstart/main.swift swift
-          swift build --target QuickstartExample --target StreamExample
+          swift build --target QuickstartExample --target StreamExample -Xswiftc -warnings-as-errors
       - name: Start the contract mock of the API
         timeout-minutes: 5
         run: |
@@ -67,7 +69,7 @@ jobs:
           CONTRACT_BASE_URL: http://127.0.0.1:8089
         run: |
           test -n "$CONTRACT_BASE_URL"
-          swift test 2>&1 | tee test.log
+          swift test -Xswiftc -warnings-as-errors 2>&1 | tee test.log
           if grep -E -q 'with [1-9][0-9]* tests? skipped' test.log; then echo 'a contract test was skipped' >&2; exit 1; fi
           rm test.log
   macos:

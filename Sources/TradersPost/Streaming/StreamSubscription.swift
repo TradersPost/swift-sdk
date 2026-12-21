@@ -16,7 +16,7 @@ public struct StreamSubscription: Sendable, Hashable {
     public var channels: [StreamChannel]
     public var symbols: [String]
     public var accounts: StreamAccounts
-    /// TradersPost market data feeds to take quotes from (`massive`), instead of or besides accounts.
+    /// TradersPost's own quote feeds to take quotes from (`massive`, `traderspost`; the `hello` lists them), instead of or besides accounts.
     public var sources: [String]
     public var assetClasses: [String]
     /// Narrows `orders` to some events.
