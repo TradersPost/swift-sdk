@@ -318,7 +318,11 @@ final class StreamRunner: Sendable {
         let selected = endpoint == .market ? session.endpoints.market : session.endpoints.trading
 
         guard let selected else {
-            return .fatal(TradersPostStreamError(kind: .noScope, message: "The token has no scope for the \(endpoint.rawValue) endpoint (stream:\(endpoint.rawValue))."))
+            let reason = endpoint == .trading
+                ? "the token lacks the stream:trading scope, or none of its accounts carries orders and positions (TradersPost Paper carries quotes only; a broker's own paper account streams orders, otherwise poll the REST API)"
+                : "the token lacks the stream:market scope"
+
+            return .fatal(TradersPostStreamError(kind: .noScope, message: "The session has no \(endpoint.rawValue) endpoint: \(reason)."))
         }
 
         guard var url = URL(string: selected.url) else {
