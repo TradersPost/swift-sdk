@@ -8,14 +8,14 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | Swift Package Manager (product and module `TradersPost`) |
 | Requires | Swift 6.0 or newer (tools 6.0); macOS 12, iOS 15, tvOS 15, watchOS 8 or newer, or Linux. Built and tested with Swift 6.0 and 6.1 on Linux, and on macOS. |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.3.0 is published to the Swift Package Index. |
+| Status | **Preview.** Version 0.3.1 is published to the Swift Package Index. |
 
 ## Install
 
 Add the repository as a Swift Package Manager dependency:
 
 ```swift
-.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.3.0")
+.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.3.1")
 ```
 
 Then add the one library product to your target: `.product(name: "TradersPost", package: "traderspost-swift-sdk")`, and `import TradersPost`. It is the only product: Linux streaming needs nothing more.
