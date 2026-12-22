@@ -3,7 +3,7 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-import TradersPost
+@testable import TradersPost
 
 // The stream against a fake transport and a manual clock: no network and no real time.
 
@@ -843,6 +843,52 @@ final class StreamingTests: XCTestCase {
         await stream.close()
     }
 
+    func testASessionShorterThanTheRenewalLeadIsRenewedAtHalfItsLifeAndNotInALoop() async throws {
+        let connection = FakeConnection()
+        let sessions = Sessions()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(connection)]), sessions: sessions, clock: clock)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello(expiresIn: 100))
+        _ = try await nextEvent(&iterator)
+        await until("the renewal sleep") { clock.isSleeping(for: 50) || sessions.opened > 1 }
+        XCTAssertEqual(sessions.opened, 1)
+
+        await advanceAlive(clock, connection, by: 40)
+        XCTAssertEqual(sessions.opened, 1)
+        await advanceAlive(clock, connection, by: 20)
+        await until("the renewal") { sessions.opened == 2 }
+
+        await stream.close()
+    }
+
+    func testAConsumerThatBlocksDeliveryForLongerThanTheSilenceLimitDoesNotMakeTheSocketLookSilent() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        var options = self.options()
+        options.queueLimit = 1
+        let stream = stream(FakeTransport([.connection(connection)]), clock: clock, options: options)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        for _ in 0..<3 { connection.push(quote) }
+        await until("the reader to stall") { connection.receives >= 2 && clock.sleeping >= 2 }
+        // The frame was taken: let the reader reach the full queue with it, as the other test of a slow consumer does.
+        for _ in 0..<20 { await clock.settle() }
+
+        await clock.advance(by: 120, repeating: 20)
+        XCTAssertNil(connection.clientClosedWith, "the socket is not silent: nobody reads it")
+
+        for _ in 0..<4 {
+            let event = try await nextEvent(&iterator)
+            guard case .message = event else { return XCTFail("expected a message, got \(String(describing: event))") }
+        }
+        XCTAssertNil(connection.clientClosedWith)
+
+        await stream.close()
+    }
+
     // MARK: request volume
 
     /// The delays of the first reconnects the stream announces, each waited out with the manual clock (no real sleep).
@@ -911,6 +957,13 @@ final class StreamingTests: XCTestCase {
         absurd.failure = TradersPostError(kind: .server, status: 503, code: nil, message: "later", retryAfter: 1_000_000_000)
         let capped = try await delays([], count: 1, sessions: absurd)
         XCTAssertEqual(capped, [3600], "an absurd value parks the stream for an hour at most")
+    }
+
+    func testARetryAfterShorterThanTheBackOffDoesNotShortenIt() async throws {
+        let busy = FakeTransport.Step.failure(StreamHandshakeFailure(status: 503, retryAfter: 1, message: "busy"))
+        let found = try await delays([busy, busy, busy], count: 3)
+
+        XCTAssertEqual(found, [1, 2, 4], "the server can only make the wait longer")
     }
 
     func testAnErrorThatRetryingCannotFixStopsTheStreamWithoutAskingTheAPIAgain() async throws {
@@ -1526,6 +1579,118 @@ final class StreamingTests: XCTestCase {
         XCTAssertEqual(s.parts, 2)
         XCTAssertEqual(orders.count, 1)
     }
+
+    // MARK: refused subscriptions
+
+    private func refusal(_ id: String) -> String {
+        #"{"type":"error","ts":"2026-01-02T15:04:07Z","id":"\#(id)","code":"validation_failed","message":"None of the symbols is valid."}"#
+    }
+
+    func testARefusedSubscriptionWithNoOtherEndsTheStreamAfterTheMessage() async throws {
+        let connection = FakeConnection()
+        let stream = stream(FakeTransport([.connection(connection)]), subscriptions: [.quotes(["$$$"])])
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        connection.push(refusal("s1"))
+
+        guard case .message(.error) = try await nextEvent(&iterator) else { return XCTFail("expected the refusal first") }
+
+        do {
+            _ = try await nextEvent(&iterator)
+            XCTFail("expected a failure")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .subscriptionRefused)
+            XCTAssertEqual(error.subscription, StreamSubscriptionHandle(number: 1))
+            XCTAssertTrue(error.message.contains("None of the symbols is valid."), error.message)
+        }
+    }
+
+    func testARefusedSubscriptionBesideAPendingOrLiveOneIsAMessage() async throws {
+        let connection = FakeConnection()
+        let stream = stream(FakeTransport([.connection(connection)]), subscriptions: [.quotes(["$$$"]), .quotes(["AAPL"])])
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        connection.push(refusal("s1"))
+        connection.push(quote)
+
+        guard case .message(.error) = try await nextEvent(&iterator) else { return XCTFail("expected the refusal") }
+        guard case .message(.quote) = try await nextEvent(&iterator) else { return XCTFail("the stream goes on") }
+
+        await stream.close()
+    }
+
+    // MARK: token provider
+
+    func testAProviderFailureEndsAStreamThatNeverConnected() async throws {
+        let client = try TradersPostClient(tokenProvider: { throw CocoaError(.fileNoSuchFile) }, baseURL: URL(string: "http://127.0.0.1:9")!)
+        var iterator = client.stream(.market, subscriptions: [.quotes(["AAPL"])], transport: FakeTransport([])).makeAsyncIterator()
+
+        do {
+            _ = try await iterator.next()
+            XCTFail("expected a failure")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .session)
+            XCTAssertNotNil((error.underlying as? TradersPostError)?.underlying)
+        }
+    }
+
+    func testAProviderFailureIsRetriedOnAReconnectAndARenewal() async throws {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let sessions = Sessions()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(first), .connection(second)]), sessions: sessions, clock: clock)
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        sessions.failure = TradersPostError.tokenProvider("The token provider failed.")
+        first.closeFromServer(1006)
+
+        guard case .reconnecting = try await nextEvent(&iterator) else { return XCTFail("expected reconnecting") }
+        await until("the back-off") { clock.sleeping >= 1 }
+        await clock.advance(by: 1)
+
+        guard case .reconnecting(let retried) = try await nextEvent(&iterator) else { return XCTFail("the failed provider is retried") }
+        XCTAssertEqual((retried.error as? TradersPostError)?.message, "The token provider failed.")
+        sessions.failure = nil
+        await until("the second back-off") { clock.sleeping >= 1 }
+        await clock.advance(by: 2)
+        second.push(hello(expiresIn: 900))
+        _ = try await nextEvent(&iterator)
+        await until("the renewal sleep") { clock.sleeping >= 2 }
+
+        sessions.failure = TradersPostError.tokenProvider("The token provider failed.")
+        let before = sessions.opened
+        await advanceAlive(clock, second, by: 740)
+        await until("a renewal that failed") { sessions.opened > before }
+        sessions.failure = nil
+        await advanceAlive(clock, second, by: 60)
+        await until("the reauthorize") { second.sent.contains { $0.contains("reauthorize") } }
+
+        await stream.close()
+    }
+
+    // MARK: encoding
+
+    func testStreamMessagesCanBeEncodedAndReadBack() throws {
+        let position = #"{"type":"position","ts":"2026-01-02T15:04:07Z","subscriptions":["s1"],"connection_account_id":"c1","mode":"paper","broker_slug":"alpaca","platform_broker_slug":"alpaca","seq":2,"data":{"symbol":"AAPL","asset_class":"us_equity","side":"long","quantity":"1","closed":false,"average_entry_price":null}}"#
+
+        for text in [hello(), quote, position] {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.sortedKeys]
+            let first = try encoder.encode(StreamMessage.decode(text))
+            let again = try encoder.encode(StreamMessage.decode(String(decoding: first, as: UTF8.self)))
+
+            XCTAssertEqual(String(decoding: first, as: UTF8.self), String(decoding: again, as: UTF8.self))
+            XCTAssertTrue(String(decoding: first, as: UTF8.self).contains(#""type":"#))
+        }
+    }
 }
 
 // MARK: the real gateway frames every SDK is tested against
@@ -1601,4 +1766,5 @@ private func factsOf(_ message: StreamMessage) -> [String: Any] {
     default:
         return ["type": "unexpected \(message)"]
     }
+
 }

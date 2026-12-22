@@ -72,7 +72,7 @@ internal class QuotesAPI {
      Get quotes
      
      - parameter id: (path) The id of the connection account. 
-     - parameter symbols: (query) The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \"SPY 261120C185\" with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on `symbols`. 
+     - parameter symbols: (query) The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \"SPY 261120C185\" with the space written as %20 or +, a crypto pair as BTC-USD or BTC/USD (BTCUSD reads as a stock unless `asset_class` is crypto), a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on `symbols`. 
      - parameter assetClass: (query) Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol. (optional)
      - parameter mode: (query) Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
      - parameter apiConfiguration: The configuration for the http request.
@@ -94,7 +94,7 @@ internal class QuotesAPI {
        - name: bearerAuth
      - responseHeaders: [X-Request-Id(String), RateLimit-Limit(Int), RateLimit-Remaining(Int), RateLimit-Reset(Int)]
      - parameter id: (path) The id of the connection account. 
-     - parameter symbols: (query) The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \"SPY 261120C185\" with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on `symbols`. 
+     - parameter symbols: (query) The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \"SPY 261120C185\" with the space written as %20 or +, a crypto pair as BTC-USD or BTC/USD (BTCUSD reads as a stock unless `asset_class` is crypto), a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on `symbols`. 
      - parameter assetClass: (query) Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol. (optional)
      - parameter mode: (query) Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. (optional)
      - parameter apiConfiguration: The configuration for the http request.

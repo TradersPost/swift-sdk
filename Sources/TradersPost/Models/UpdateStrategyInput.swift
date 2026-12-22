@@ -45,7 +45,7 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     public static let exitBreakevenOffsetRule = StringRule(minLength: nil, maxLength: nil, pattern: "^-?[0-9]+(\\.[0-9]+)?$")
     public static let nameRule = StringRule(minLength: nil, maxLength: 255, pattern: "\\S")
     /** Which direction buy, sell, add and resize signals may trade: `both` long and short, `long` only long (a sell with no long position to exit is rejected), `short` only short. `reverse` signals ignore it, and `short` needs a broker that can short the asset class. Default: `long`. */
-    public var sides: AllowedSides?
+    public var sides: NullEncodable<AllowedSides>
     /** When true, a buy or sell for the opposite side exits the open position and opens one on the other side in one signal (long 5, then sell 10: exit 5 and go short 10). When false the opposite signal only exits. `reverse` signals always swap. Default: false. */
     public var sidesSwappingEnabled: Bool?
     /** When true, no signal may exit an open position on the side that is not traded (a `long` setup never exits a short opened elsewhere). Only valid when `sides` is `long` or `short`. Default: false. */
@@ -53,51 +53,51 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     /** When true, exit signals are received and logged but never place an order; entries and same-side adds still run. A resize to a smaller position counts as an exit and is ignored too. Default: false. */
     public var ignoreExits: Bool?
     /** What is traded: us_equity (US stocks and ETFs), option (equity and ETF options), index_options (options on an index), futures, crypto (crypto pairs) or forex (currency pairs written BASE/QUOTE, such as EUR/USD). `crypto_futures` is an asset class of orders and positions that a strategy does not trade: it is a 422. It decides which tickers are valid and which settings apply: option contract scanning only applies to option and index_options, extended hours only to us_equity, futures cannot use the dynamic quantity methods, and fractional quantity cannot be used with options, futures or forex. Default: us_equity. */
-    public var assetClass: AssetClass?
+    public var assetClass: NullEncodable<AssetClass>
     /** Which option contracts signals trade: `both` buys calls on buy and puts on sell, `call` buys calls on buy and sells calls short on sell, `put` buys puts on buy and sells puts short on sell (see `invert_puts`). Only for `option` and `index_options`. */
-    public var optionType: OptionTypeFilter?
+    public var optionType: NullEncodable<OptionTypeFilter>
     /** When true, buy and sell are swapped for puts, so they follow the direction of the underlying: buy sells puts short and sell buys puts. Used when `option_type` is `put` or the signal names a put; with `option_type` `both` puts are always inverted. Default: false. */
     public var invertPuts: Bool?
     /** Which contract the option scan picks: `itm` in the money (a call with a strike below the underlying price, a put above it) or `otm` out of the money. Only for `option` and `index_options`. */
-    public var intrinsicValue: IntrinsicValue?
+    public var intrinsicValue: NullEncodable<IntrinsicValue>
     /** Limits the option scan to one expiration series: `zero_dte` expires today, `end_of_month` and `quarterly` at the end of a month or quarter, `leaps` are long dated, the others are the series of their name. Empty scans every series. Only for `option` and `index_options`. */
-    public var expirationType: ExpirationType?
+    public var expirationType: NullEncodable<ExpirationType>
     /** Earliest option expiration to pick: a date (`2026-03-20`) or a relative date such as `+1 month`. Earlier expirations are skipped and the next listed one, within `expiration_type`, is used. Only for `option` and `index_options`. */
-    public var expiration: String?
+    public var expiration: NullEncodable<String>
     /** How many strikes around the money to request from the broker when picking a contract, an even number (`12` gives 6 in the money and 6 out of the money). Too few can leave no contract to pick. Only for `option` and `index_options`. Default: 12. */
-    public var strikeCount: Int?
+    public var strikeCount: NullEncodable<Int>
     /** Which strike to pick, counted from at the money: `1` is the first strike away, `2` the second. At most half of `strike_count`. Only for `option` and `index_options`. */
-    public var strikesAway: Int?
+    public var strikesAway: NullEncodable<Int>
     /** How the size of each entry is worked out, each method with its own member: `fixed_quantity` takes `quantity`, `amount_per_position` spends `amount_per_position` dollars, `risk_per_position` risks `risk_per_position` dollars at the stop, `risk_percent_per_position` risks that percent of equity at the stop, `percent_of_equity` spends `percent_of_buying_power` percent of equity. Send only the member of the chosen method: values for two methods, or a method without its value, are rejected. On a PATCH that switches the method, send the previous method's member as `null` in the same call (`{\"quantity_calculation_method\": \"amount_per_position\", \"amount_per_position\": \"1000\", \"quantity\": null}`), or it is a `422` that names it. Futures only take `fixed_quantity`. */
-    public var quantityCalculationMethod: QuantityCalculationMethod?
+    public var quantityCalculationMethod: NullEncodable<QuantityCalculationMethod>
     /** Dollar value of every entry, with `quantity_calculation_method` `amount_per_position`: the quantity is this amount divided by the entry price (`1000` at a price of 100 buys 10). */
-    public var amountPerPosition: String?
+    public var amountPerPosition: NullEncodable<String>
     /** Most dollars to lose if the stop loss is hit, with `quantity_calculation_method` `risk_per_position`: the quantity is this amount divided by the distance between entry and stop. Needs a stop loss, from the setup or the signal, that is not a `pnl` stop loss. */
-    public var riskPerPosition: String?
+    public var riskPerPosition: NullEncodable<String>
     /** Most to lose if the stop loss is hit, as a percent of account equity (`0.25` is 0.25%), with `quantity_calculation_method` `risk_percent_per_position`. Needs a stop loss that is not a `pnl` stop loss, and a broker account to read equity from. */
-    public var riskPercentPerPosition: String?
+    public var riskPercentPerPosition: NullEncodable<String>
     /** Value of every entry as a percent of account equity (`10` is 10%), with `quantity_calculation_method` `percent_of_equity`: the quantity is that value divided by the entry price. Needs a broker account to read equity from. */
-    public var percentOfBuyingPower: String?
+    public var percentOfBuyingPower: NullEncodable<String>
     /** Number of shares, contracts or coins in every entry, with `quantity_calculation_method` `fixed_quantity`. A fraction needs `use_fractional_quantity` and a broker that supports it. */
-    public var quantity: String?
+    public var quantity: NullEncodable<String>
     /** Multiplies the quantity a signal carries (`2.5` turns 2 into 5). Applies when `use_signal_quantity` is true, and always to resize signals. A result below 1 is raised to 1 unless `use_fractional_quantity` is on. Empty: no scaling. */
-    public var signalQuantityMultiplier: String?
+    public var signalQuantityMultiplier: NullEncodable<String>
     /** How the take profit leg sent with the entry is set: `percent` of the entry price (`take_profit_percent`), a dollar `amount` from the entry price (`take_profit_amount`) or a `pnl` profit target in dollars (`take_profit_pnl_amount`). Sending only one of those members picks its type, and switching type clears the others. Needs a broker that attaches exit legs to entries. Empty: no take profit. */
-    public var takeProfitValueType: ProfitLossValueType?
+    public var takeProfitValueType: NullEncodable<ProfitLossValueType>
     /** Take profit as a percent of the entry price (`10` puts the limit at 110 for a long entry at 100), with `take_profit_value_type` `percent`. Not with `use_fractional_quantity`. */
-    public var takeProfitPercent: String?
+    public var takeProfitPercent: NullEncodable<String>
     /** Take profit as a dollar distance from the entry price (`10` puts the limit at 110 for a long entry at 100), with `take_profit_value_type` `amount`. */
-    public var takeProfitAmount: String?
+    public var takeProfitAmount: NullEncodable<String>
     /** Take profit as a profit target in dollars for the whole position, turned into a price with the planned quantity and the point value of the symbol (the contract multiplier for options), with `take_profit_value_type` `pnl`. */
-    public var takeProfitPnlAmount: String?
+    public var takeProfitPnlAmount: NullEncodable<String>
     /** How the stop loss leg sent with the entry is set: `percent` of the entry price (`stop_loss_percent`), a dollar `amount` from the entry price (`stop_loss_amount`) or a `pnl` loss cap in dollars (`stop_loss_pnl_amount`, only with `stop_loss_type` `stop` or `stop_limit`). Sending only one of those members picks its type, and switching type clears the others. Default: `percent`. */
-    public var stopLossValueType: ProfitLossValueType?
+    public var stopLossValueType: NullEncodable<ProfitLossValueType>
     /** Stop loss as a percent of the entry price (`10` puts the stop at 90 for a long entry at 100), with `stop_loss_value_type` `percent`. Not with `use_fractional_quantity`. For a `trailing_stop` it is the trail, and the broker may limit it further. */
-    public var stopLossPercent: String?
+    public var stopLossPercent: NullEncodable<String>
     /** Stop loss as a dollar distance from the entry price (`10` puts the stop at 90 for a long entry at 100), with `stop_loss_value_type` `amount`. For a `trailing_stop` it is the trail. */
-    public var stopLossAmount: String?
+    public var stopLossAmount: NullEncodable<String>
     /** Stop loss as a loss cap in dollars for the whole position, turned into a price with the planned quantity and the point value of the symbol, with `stop_loss_value_type` `pnl`. Not with a `trailing_stop` or with the `risk_per_position` and `risk_percent_per_position` quantity methods. */
-    public var stopLossPnlAmount: String?
+    public var stopLossPnlAmount: NullEncodable<String>
     /** When true, a buy or sell for a ticker that already has an open position on the same side adds to it; when false that signal is rejected. `add` signals always add and `resize` signals ignore it. Default: false. */
     public var allowAddToPosition: Bool?
     /** Send entry orders as extended hours orders, for `us_equity` only. A `market` entry is a market order while the market is open and an extended hours limit order while it is closed. Default: false. */
@@ -105,65 +105,65 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     /** Send exit orders as extended hours orders, for `us_equity` only. A `market` exit is a market order while the market is open and an extended hours limit order while it is closed. Default: false. */
     public var allowExitExtendedHours: Bool?
     /** Unit of an entry trailing stop: `percent` uses `entry_trail_percent`, `amount` uses `entry_trail_amount`. Only kept with `entry_order_type` `trailing_stop`; another entry order type clears both trail values. Default: `percent`. */
-    public var entryTrailType: AmountOrPercent?
+    public var entryTrailType: NullEncodable<AmountOrPercent>
     /** How far an entry trailing stop follows the price, in dollars, with `entry_order_type` `trailing_stop` and `entry_trail_type` `amount`. */
-    public var entryTrailAmount: String?
+    public var entryTrailAmount: NullEncodable<String>
     /** How far an entry trailing stop follows the price, as a percent (`0.5` is 0.5%), with `entry_order_type` `trailing_stop` and `entry_trail_type` `percent`. */
-    public var entryTrailPercent: String?
+    public var entryTrailPercent: NullEncodable<String>
     /** Unit of the entry spread cap: `amount` uses `entry_bid_ask_spread_filter`, `percent` uses `entry_bid_ask_spread_filter_percent`. Only one of the two may be set; sending one clears the other. The cap is off when neither is set, and is not applied for a broker without quotes. */
-    public var entryBidAskSpreadValueType: AmountOrPercent?
+    public var entryBidAskSpreadValueType: NullEncodable<AmountOrPercent>
     /** Entry spread cap in the quote currency (`0.02` is 2 cents): an entry is rejected when the live ask minus bid is wider. With `entry_bid_ask_spread_value_type` `amount`. Null turns the cap off. */
-    public var entryBidAskSpreadFilter: String?
+    public var entryBidAskSpreadFilter: NullEncodable<String>
     /** Entry spread cap as a percent of the midpoint of bid and ask (`0.5` is 0.5%): an entry is rejected when the live spread is wider. With `entry_bid_ask_spread_value_type` `percent`. Null turns the cap off. */
-    public var entryBidAskSpreadFilterPercent: String?
+    public var entryBidAskSpreadFilterPercent: NullEncodable<String>
     /** When true, a signal's `bidAskSpreadFilter` or `bidAskSpreadFilterPercent` (not both) replaces the entry spread cap for that signal; when false it is ignored. Default: true. */
     public var useSignalEntryBidAskSpreadFilter: Bool?
     /** Seconds after which an entry order that is still open is canceled (a partly filled one has its open rest canceled). Null never cancels entries automatically. */
-    public var entryCancelAfter: Int?
+    public var entryCancelAfter: NullEncodable<Int>
     /** When true, a signal's `cancelAfter` (seconds) replaces `entry_cancel_after` for its entry order; when false it is ignored. Default: true. */
     public var useSignalEntryCancelAfter: Bool?
     /** Rejects an entry whose signal is older than this many seconds, counted from the signal's `time` or, without it, from when the webhook received it, plus the signal's `delay`. Null turns the check off. */
-    public var entryRejectAfter: Int?
+    public var entryRejectAfter: NullEncodable<Int>
     /** When true, a signal's `rejectAfter` (seconds) replaces `entry_reject_after` for entries; when false it is ignored. Default: true. */
     public var useSignalEntryRejectAfter: Bool?
     /** Unit of an exit trailing stop: `percent` uses `exit_trail_percent`, `amount` uses `exit_trail_amount`. Only kept with `exit_order_type` `trailing_stop`; another exit order type clears both trail values. Default: `percent`. */
-    public var exitTrailType: AmountOrPercent?
+    public var exitTrailType: NullEncodable<AmountOrPercent>
     /** How far an exit trailing stop follows the price, in dollars, with `exit_order_type` `trailing_stop` and `exit_trail_type` `amount`. */
-    public var exitTrailAmount: String?
+    public var exitTrailAmount: NullEncodable<String>
     /** How far an exit trailing stop follows the price, as a percent (`0.5` is 0.5%), with `exit_order_type` `trailing_stop` and `exit_trail_type` `percent`. */
-    public var exitTrailPercent: String?
+    public var exitTrailPercent: NullEncodable<String>
     /** Seconds after which an exit order that is still open is canceled (a partly filled one has its open rest canceled). Null never cancels exits automatically. */
-    public var exitCancelAfter: Int?
+    public var exitCancelAfter: NullEncodable<Int>
     /** When true, a signal's `cancelAfter` (seconds) replaces `exit_cancel_after` for its exit order; when false it is ignored. Default: true. */
     public var useSignalExitCancelAfter: Bool?
     /** Unit of the exit spread cap: `amount` uses `exit_bid_ask_spread_filter`, `percent` uses `exit_bid_ask_spread_filter_percent`. Only one of the two may be set; sending one clears the other. The cap is off when neither is set, and is not applied for a broker without quotes. */
-    public var exitBidAskSpreadValueType: AmountOrPercent?
+    public var exitBidAskSpreadValueType: NullEncodable<AmountOrPercent>
     /** Exit spread cap in the quote currency (`0.02` is 2 cents): an exit is rejected when the live ask minus bid is wider. With `exit_bid_ask_spread_value_type` `amount`. Null turns the cap off. */
-    public var exitBidAskSpreadFilter: String?
+    public var exitBidAskSpreadFilter: NullEncodable<String>
     /** Exit spread cap as a percent of the midpoint of bid and ask (`0.5` is 0.5%): an exit is rejected when the live spread is wider. With `exit_bid_ask_spread_value_type` `percent`. Null turns the cap off. */
-    public var exitBidAskSpreadFilterPercent: String?
+    public var exitBidAskSpreadFilterPercent: NullEncodable<String>
     /** When true, a signal's `bidAskSpreadFilter` or `bidAskSpreadFilterPercent` (not both) replaces the exit spread cap for that signal; when false it is ignored. Default: true. */
     public var useSignalExitBidAskSpreadFilter: Bool?
     /** Rejects an exit whose signal is older than this many seconds, counted from the signal's `time` or, without it, from when the webhook received it, plus the signal's `delay`. Null turns the check off. */
-    public var exitRejectAfter: Int?
+    public var exitRejectAfter: NullEncodable<Int>
     /** When true, a signal's `rejectAfter` (seconds) replaces `exit_reject_after` for exits; when false it is ignored. Default: true. */
     public var useSignalExitRejectAfter: Bool?
     /** When true, the open orders of the ticker are canceled before every new entry or exit, and the trade waits for them to close (see `cancel_wait_timeout`). Needed when broker-held take profit or stop loss orders would block an exit; slower, as it reads the open orders from the broker. Default: false. */
     public var cancelEnabled: Bool?
     /** With `cancel_enabled`: the most seconds to wait for the canceled orders to close. If they are still open the trade fails and the new order is not sent. Null: 120. */
-    public var cancelWaitTimeout: Int?
+    public var cancelWaitTimeout: NullEncodable<Int>
     /** When one signal exits a position and enters the other side: the most seconds to wait for the exit to fill before sending the entry. If it does not fill, the trade fails and no entry is sent. Null: 120. */
-    public var exitWaitTimeout: Int?
+    public var exitWaitTimeout: NullEncodable<Int>
     /** When true, a trade that fails before any order is sent is retried, as set by `retry_max_retries`, `retry_delay_milliseconds`, `retry_multiplier` and `retry_max_delay_milliseconds`. A trade is never retried after an order was sent. Default: false. */
     public var retryFailedToPlan: Bool?
     /** With `retry_failed_to_plan`: how many times to retry before giving up. */
-    public var retryMaxRetries: Int?
+    public var retryMaxRetries: NullEncodable<Int>
     /** With `retry_failed_to_plan`: milliseconds to wait before the first retry (`1000` is one second). */
-    public var retryDelayMilliseconds: Int?
+    public var retryDelayMilliseconds: NullEncodable<Int>
     /** With `retry_failed_to_plan`: each retry waits this many times longer than the one before (a delay of 1000 and a multiplier of 2 retry after 1, 2 and 4 seconds). */
-    public var retryMultiplier: String?
+    public var retryMultiplier: NullEncodable<String>
     /** With `retry_failed_to_plan`: the longest wait between retries in milliseconds, however far `retry_multiplier` grows the delay. */
-    public var retryMaxDelayMilliseconds: Int?
+    public var retryMaxDelayMilliseconds: NullEncodable<Int>
     /** When true, only one trade at a time runs for the same broker account and symbol: a second one waits until the first has sent its orders (it does not wait for fills). Cannot be turned off for brokers that take one order at a time, such as Interactive Brokers. Default: false for a strategy; a new subscription takes its strategy's value when the strategy applies `defaults`, else true. */
     public var tradeLockingEnabled: Bool?
     /** For a signal that exits a position and enters the other side: the exit quantity is taken off the signal quantity (long 5, sell 10: exit 5 and short the other 5). Only valid with `sides` `both`, `sides_swapping_enabled` and `use_signal_quantity`. Default: false. */
@@ -171,27 +171,27 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     /** When true, quantities may be fractional, to the decimals the broker supports; when false they are rounded down to whole units. Not valid with options, futures, short selling, a take profit or a stop loss, and the broker must support it. Default: false, except for crypto. */
     public var useFractionalQuantity: Bool?
     /** IANA timezone (`America/New_York`, `UTC`) in which the `from` and `to` times of `trading_windows` are read. Empty: UTC. */
-    public var timezone: String?
+    public var timezone: NullEncodable<String>
     /** When true, exit and cancel signals run outside `trading_windows` too; entries still need an open window. When false every signal outside the windows is ignored. Default: false. */
     public var allowExitOutsideTradingWindows: Bool?
     /** Which quote price prices an entry order when the signal carries none: `ask_bid` the ask for buys and the bid for sells, `mark` the midpoint of bid and ask, `last` the last trade, or the `ask` or `bid`. A broker without quotes needs a price in every signal. Default: `mark`. */
-    public var entryMarketPriceType: MarketPriceType?
+    public var entryMarketPriceType: NullEncodable<MarketPriceType>
     /** Which quote price prices an exit order when the signal carries none: `ask_bid` the ask for buys and the bid for sells, `mark` the midpoint of bid and ask, `last` the last trade, or the `ask` or `bid`. A broker without quotes needs a price in every signal. Default: `mark`. */
-    public var exitMarketPriceType: MarketPriceType?
+    public var exitMarketPriceType: NullEncodable<MarketPriceType>
     /** Offset in the quote currency for `breakeven` exit signals: the exit price is the average entry price plus this for a long position and minus it for a short. Only used with a `stop` or `stop_limit` exit order type and a broker that reports the average entry price. Empty: exactly the average entry. */
-    public var exitBreakevenOffset: String?
+    public var exitBreakevenOffset: NullEncodable<String>
     /** The hours in which signals are accepted, read in `timezone`. Each window is an object with `days` (1 Monday to 7 Sunday), `from` and `to` (`HH:MM:SS`, `to` after `from`; use two windows to span midnight). Signals outside every window are ignored, except as `allow_exit_outside_trading_windows` allows. Sending the list replaces every window; an empty list accepts signals at any time. */
-    public var tradingWindows: [TradingWindowInput]?
+    public var tradingWindows: NullEncodable<[TradingWindowInput]>
     /** Order type of entries: `market` fills at the current price, `limit` at the price or better, `stop` turns into a market order at the stop price, `stop_limit` into a limit order, `trailing_stop` follows the price (set `entry_trail_type` and its trail value). Must be one the broker supports (`GET /v1/brokers/{id}/capabilities`); a signal order type the broker cannot take falls back to this one. Default: `limit`. */
-    public var entryOrderType: OrderType?
+    public var entryOrderType: NullEncodable<OrderType>
     /** Order type of exits: `market` fills at the current price, `limit` at the price or better, `stop` turns into a market order at the stop price, `stop_limit` into a limit order, `trailing_stop` follows the price (set `exit_trail_type` and its trail value). Must be one the broker supports (`GET /v1/brokers/{id}/capabilities`). Default: `limit`. */
-    public var exitOrderType: OrderType?
+    public var exitOrderType: NullEncodable<OrderType>
     /** How long an entry order stays working: `day` until the close, `gtc` until canceled, `gtd` until a date, `opg` only at the open, `cls` only at the close, `ioc` fill at once or cancel, `fok` fill all at once or cancel. A value the broker does not support is rejected. Empty: `gtc` or `day`, as fits the broker and order. */
-    public var entryTimeInForce: TimeInForce?
+    public var entryTimeInForce: NullEncodable<TimeInForce>
     /** How long an exit order stays working: `day` until the close, `gtc` until canceled, `gtd` until a date, `opg` only at the open, `cls` only at the close, `ioc` fill at once or cancel, `fok` fill all at once or cancel. A value the broker does not support is rejected. Empty: `gtc` or `day`, as fits the broker and order. */
-    public var exitTimeInForce: TimeInForce?
+    public var exitTimeInForce: NullEncodable<TimeInForce>
     /** Order type of the stop loss leg sent with the entry: a `stop` market order, a `stop_limit` order, or a `trailing_stop` that trails by `stop_loss_percent` or `stop_loss_amount` (needs a broker that supports trailing stop legs). Sending a stop loss value without a type picks `stop`; clearing the last value clears the type. Empty: no stop loss. */
-    public var stopLossType: StopLossOrderType?
+    public var stopLossType: NullEncodable<StopLossOrderType>
     /** Switches every `use_signal_*` member at once: true turns them all on, false all off. Turning one of them off also turns this off. Default: true. */
     public var useSignalSettings: Bool?
     /** When true, a signal may choose the option contract (its option type, intrinsic value, expiration, strike count, strikes away, or an exact contract) instead of the saved contract settings; when false those signal fields are ignored. Default: true. */
@@ -215,9 +215,9 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     /** When true, an exit signal's `limitPrice`, `stopPrice`, `marketPriceType` and `breakevenOffset` set the order prices instead of the quote read with `exit_market_price_type`; when false they are ignored. Default: true. */
     public var useSignalExitPrice: Bool?
     /** Free text about the strategy. */
-    public var description: String?
+    public var description: NullEncodable<String>
     /** How the strategy is traded: `systematic` when rules generate and place the trades without a person, `discretionary` when a person decides each trade. Informational only. Default: `systematic`. */
-    public var style: StrategyStyle?
+    public var style: NullEncodable<StrategyStyle>
     /** Whether subscribers may turn on `auto_submit`, so orders go to their broker without approval. When false, every trade of every subscription waits for `POST /v1/trades/{id}/approve`. Default: true. */
     public var allowAutoSubmit: Bool?
     /** Whether subscriptions may trade live broker accounts. When false only paper accounts can subscribe, and connecting a live account is rejected. It is only a setting and needs no live scope; connecting a live account to a subscription needs write:trading:live. Default: false on create (live is never implied). */
@@ -227,21 +227,21 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
     /** True to accept signals for any ticker of the asset class, false to accept only `tickers`. Default: true. */
     public var allowAnyTicker: Bool?
     /** Symbols the webhook accepts when `allow_any_ticker` is false, at most 100, in the format of the asset class. */
-    public var tickers: [String]?
+    public var tickers: NullEncodable<[String]>
     /** Who may post signals to the webhook: `any` address, only TradingView servers, only TrendSpider servers, or only the `selected` addresses of `limit_to_ip_addresses`. A restricted webhook cannot take signals sent from the app. Default: `any`. */
-    public var allowedSender: AllowedSender?
+    public var allowedSender: NullEncodable<AllowedSender>
     /** IP addresses signals may come from (`203.0.113.5`), used when `allowed_sender` is `selected`. */
-    public var limitToIpAddresses: [String]?
+    public var limitToIpAddresses: NullEncodable<[String]>
     /** When `emails_to_notify` receive email about this strategy: never, for every signal, entry, exit and failure, or only for failed signals and trades. `everything` and `failures_only` need `emails_to_notify`; `none` clears them. Default: none. */
-    public var notificationsChoice: NotificationChoice?
+    public var notificationsChoice: NullEncodable<NotificationChoice>
     /** Email addresses that receive the notifications. The recipients set on the account are added to these. Required when `notifications_choice` is `everything` or `failures_only`. */
-    public var emailsToNotify: [String]?
+    public var emailsToNotify: NullEncodable<[String]>
     /** When true, the trade settings of the strategy (quantity, take profit, stop loss, order types, trading windows and the rest) are copied into every new subscription of it. When false a new subscription starts from the built-in defaults. Default: true. */
     public var defaults: Bool?
     /** Name of the strategy, 1 to 255 characters. */
     public var name: String?
 
-    public init(sides: AllowedSides? = nil, sidesSwappingEnabled: Bool? = nil, sidesIsolated: Bool? = nil, ignoreExits: Bool? = nil, assetClass: AssetClass? = nil, optionType: OptionTypeFilter? = nil, invertPuts: Bool? = nil, intrinsicValue: IntrinsicValue? = nil, expirationType: ExpirationType? = nil, expiration: String? = nil, strikeCount: Int? = nil, strikesAway: Int? = nil, quantityCalculationMethod: QuantityCalculationMethod? = nil, amountPerPosition: String? = nil, riskPerPosition: String? = nil, riskPercentPerPosition: String? = nil, percentOfBuyingPower: String? = nil, quantity: String? = nil, signalQuantityMultiplier: String? = nil, takeProfitValueType: ProfitLossValueType? = nil, takeProfitPercent: String? = nil, takeProfitAmount: String? = nil, takeProfitPnlAmount: String? = nil, stopLossValueType: ProfitLossValueType? = nil, stopLossPercent: String? = nil, stopLossAmount: String? = nil, stopLossPnlAmount: String? = nil, allowAddToPosition: Bool? = nil, allowEntryExtendedHours: Bool? = nil, allowExitExtendedHours: Bool? = nil, entryTrailType: AmountOrPercent? = nil, entryTrailAmount: String? = nil, entryTrailPercent: String? = nil, entryBidAskSpreadValueType: AmountOrPercent? = nil, entryBidAskSpreadFilter: String? = nil, entryBidAskSpreadFilterPercent: String? = nil, useSignalEntryBidAskSpreadFilter: Bool? = nil, entryCancelAfter: Int? = nil, useSignalEntryCancelAfter: Bool? = nil, entryRejectAfter: Int? = nil, useSignalEntryRejectAfter: Bool? = nil, exitTrailType: AmountOrPercent? = nil, exitTrailAmount: String? = nil, exitTrailPercent: String? = nil, exitCancelAfter: Int? = nil, useSignalExitCancelAfter: Bool? = nil, exitBidAskSpreadValueType: AmountOrPercent? = nil, exitBidAskSpreadFilter: String? = nil, exitBidAskSpreadFilterPercent: String? = nil, useSignalExitBidAskSpreadFilter: Bool? = nil, exitRejectAfter: Int? = nil, useSignalExitRejectAfter: Bool? = nil, cancelEnabled: Bool? = nil, cancelWaitTimeout: Int? = nil, exitWaitTimeout: Int? = nil, retryFailedToPlan: Bool? = nil, retryMaxRetries: Int? = nil, retryDelayMilliseconds: Int? = nil, retryMultiplier: String? = nil, retryMaxDelayMilliseconds: Int? = nil, tradeLockingEnabled: Bool? = nil, subtractExitQuantity: Bool? = nil, useFractionalQuantity: Bool? = nil, timezone: String? = nil, allowExitOutsideTradingWindows: Bool? = nil, entryMarketPriceType: MarketPriceType? = nil, exitMarketPriceType: MarketPriceType? = nil, exitBreakevenOffset: String? = nil, tradingWindows: [TradingWindowInput]? = nil, entryOrderType: OrderType? = nil, exitOrderType: OrderType? = nil, entryTimeInForce: TimeInForce? = nil, exitTimeInForce: TimeInForce? = nil, stopLossType: StopLossOrderType? = nil, useSignalSettings: Bool? = nil, useSignalContract: Bool? = nil, useSignalQuantity: Bool? = nil, useSignalTakeProfit: Bool? = nil, useSignalStopLoss: Bool? = nil, useSignalEntryOrderType: Bool? = nil, useSignalExitOrderType: Bool? = nil, useSignalEntryTimeInForce: Bool? = nil, useSignalExitTimeInForce: Bool? = nil, useSignalEntryPrice: Bool? = nil, useSignalExitPrice: Bool? = nil, description: String? = nil, style: StrategyStyle? = nil, allowAutoSubmit: Bool? = nil, allowLiveTrading: Bool? = nil, allowBatchSignals: Bool? = nil, allowAnyTicker: Bool? = nil, tickers: [String]? = nil, allowedSender: AllowedSender? = nil, limitToIpAddresses: [String]? = nil, notificationsChoice: NotificationChoice? = nil, emailsToNotify: [String]? = nil, defaults: Bool? = nil, name: String? = nil) {
+    public init(sides: NullEncodable<AllowedSides> = .encodeNothing, sidesSwappingEnabled: Bool? = nil, sidesIsolated: Bool? = nil, ignoreExits: Bool? = nil, assetClass: NullEncodable<AssetClass> = .encodeNothing, optionType: NullEncodable<OptionTypeFilter> = .encodeNothing, invertPuts: Bool? = nil, intrinsicValue: NullEncodable<IntrinsicValue> = .encodeNothing, expirationType: NullEncodable<ExpirationType> = .encodeNothing, expiration: NullEncodable<String> = .encodeNothing, strikeCount: NullEncodable<Int> = .encodeNothing, strikesAway: NullEncodable<Int> = .encodeNothing, quantityCalculationMethod: NullEncodable<QuantityCalculationMethod> = .encodeNothing, amountPerPosition: NullEncodable<String> = .encodeNothing, riskPerPosition: NullEncodable<String> = .encodeNothing, riskPercentPerPosition: NullEncodable<String> = .encodeNothing, percentOfBuyingPower: NullEncodable<String> = .encodeNothing, quantity: NullEncodable<String> = .encodeNothing, signalQuantityMultiplier: NullEncodable<String> = .encodeNothing, takeProfitValueType: NullEncodable<ProfitLossValueType> = .encodeNothing, takeProfitPercent: NullEncodable<String> = .encodeNothing, takeProfitAmount: NullEncodable<String> = .encodeNothing, takeProfitPnlAmount: NullEncodable<String> = .encodeNothing, stopLossValueType: NullEncodable<ProfitLossValueType> = .encodeNothing, stopLossPercent: NullEncodable<String> = .encodeNothing, stopLossAmount: NullEncodable<String> = .encodeNothing, stopLossPnlAmount: NullEncodable<String> = .encodeNothing, allowAddToPosition: Bool? = nil, allowEntryExtendedHours: Bool? = nil, allowExitExtendedHours: Bool? = nil, entryTrailType: NullEncodable<AmountOrPercent> = .encodeNothing, entryTrailAmount: NullEncodable<String> = .encodeNothing, entryTrailPercent: NullEncodable<String> = .encodeNothing, entryBidAskSpreadValueType: NullEncodable<AmountOrPercent> = .encodeNothing, entryBidAskSpreadFilter: NullEncodable<String> = .encodeNothing, entryBidAskSpreadFilterPercent: NullEncodable<String> = .encodeNothing, useSignalEntryBidAskSpreadFilter: Bool? = nil, entryCancelAfter: NullEncodable<Int> = .encodeNothing, useSignalEntryCancelAfter: Bool? = nil, entryRejectAfter: NullEncodable<Int> = .encodeNothing, useSignalEntryRejectAfter: Bool? = nil, exitTrailType: NullEncodable<AmountOrPercent> = .encodeNothing, exitTrailAmount: NullEncodable<String> = .encodeNothing, exitTrailPercent: NullEncodable<String> = .encodeNothing, exitCancelAfter: NullEncodable<Int> = .encodeNothing, useSignalExitCancelAfter: Bool? = nil, exitBidAskSpreadValueType: NullEncodable<AmountOrPercent> = .encodeNothing, exitBidAskSpreadFilter: NullEncodable<String> = .encodeNothing, exitBidAskSpreadFilterPercent: NullEncodable<String> = .encodeNothing, useSignalExitBidAskSpreadFilter: Bool? = nil, exitRejectAfter: NullEncodable<Int> = .encodeNothing, useSignalExitRejectAfter: Bool? = nil, cancelEnabled: Bool? = nil, cancelWaitTimeout: NullEncodable<Int> = .encodeNothing, exitWaitTimeout: NullEncodable<Int> = .encodeNothing, retryFailedToPlan: Bool? = nil, retryMaxRetries: NullEncodable<Int> = .encodeNothing, retryDelayMilliseconds: NullEncodable<Int> = .encodeNothing, retryMultiplier: NullEncodable<String> = .encodeNothing, retryMaxDelayMilliseconds: NullEncodable<Int> = .encodeNothing, tradeLockingEnabled: Bool? = nil, subtractExitQuantity: Bool? = nil, useFractionalQuantity: Bool? = nil, timezone: NullEncodable<String> = .encodeNothing, allowExitOutsideTradingWindows: Bool? = nil, entryMarketPriceType: NullEncodable<MarketPriceType> = .encodeNothing, exitMarketPriceType: NullEncodable<MarketPriceType> = .encodeNothing, exitBreakevenOffset: NullEncodable<String> = .encodeNothing, tradingWindows: NullEncodable<[TradingWindowInput]> = .encodeNothing, entryOrderType: NullEncodable<OrderType> = .encodeNothing, exitOrderType: NullEncodable<OrderType> = .encodeNothing, entryTimeInForce: NullEncodable<TimeInForce> = .encodeNothing, exitTimeInForce: NullEncodable<TimeInForce> = .encodeNothing, stopLossType: NullEncodable<StopLossOrderType> = .encodeNothing, useSignalSettings: Bool? = nil, useSignalContract: Bool? = nil, useSignalQuantity: Bool? = nil, useSignalTakeProfit: Bool? = nil, useSignalStopLoss: Bool? = nil, useSignalEntryOrderType: Bool? = nil, useSignalExitOrderType: Bool? = nil, useSignalEntryTimeInForce: Bool? = nil, useSignalExitTimeInForce: Bool? = nil, useSignalEntryPrice: Bool? = nil, useSignalExitPrice: Bool? = nil, description: NullEncodable<String> = .encodeNothing, style: NullEncodable<StrategyStyle> = .encodeNothing, allowAutoSubmit: Bool? = nil, allowLiveTrading: Bool? = nil, allowBatchSignals: Bool? = nil, allowAnyTicker: Bool? = nil, tickers: NullEncodable<[String]> = .encodeNothing, allowedSender: NullEncodable<AllowedSender> = .encodeNothing, limitToIpAddresses: NullEncodable<[String]> = .encodeNothing, notificationsChoice: NullEncodable<NotificationChoice> = .encodeNothing, emailsToNotify: NullEncodable<[String]> = .encodeNothing, defaults: Bool? = nil, name: String? = nil) {
         self.sides = sides
         self.sidesSwappingEnabled = sidesSwappingEnabled
         self.sidesIsolated = sidesIsolated
@@ -447,80 +447,245 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(sides, forKey: .sides)
+        switch sides {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(sides, forKey: .sides)
+        }
         try container.encodeIfPresent(sidesSwappingEnabled, forKey: .sidesSwappingEnabled)
         try container.encodeIfPresent(sidesIsolated, forKey: .sidesIsolated)
         try container.encodeIfPresent(ignoreExits, forKey: .ignoreExits)
-        try container.encodeIfPresent(assetClass, forKey: .assetClass)
-        try container.encodeIfPresent(optionType, forKey: .optionType)
+        switch assetClass {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(assetClass, forKey: .assetClass)
+        }
+        switch optionType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(optionType, forKey: .optionType)
+        }
         try container.encodeIfPresent(invertPuts, forKey: .invertPuts)
-        try container.encodeIfPresent(intrinsicValue, forKey: .intrinsicValue)
-        try container.encodeIfPresent(expirationType, forKey: .expirationType)
-        try container.encodeIfPresent(expiration, forKey: .expiration)
-        try container.encodeIfPresent(strikeCount, forKey: .strikeCount)
-        try container.encodeIfPresent(strikesAway, forKey: .strikesAway)
-        try container.encodeIfPresent(quantityCalculationMethod, forKey: .quantityCalculationMethod)
-        try container.encodeIfPresent(amountPerPosition, forKey: .amountPerPosition)
-        try container.encodeIfPresent(riskPerPosition, forKey: .riskPerPosition)
-        try container.encodeIfPresent(riskPercentPerPosition, forKey: .riskPercentPerPosition)
-        try container.encodeIfPresent(percentOfBuyingPower, forKey: .percentOfBuyingPower)
-        try container.encodeIfPresent(quantity, forKey: .quantity)
-        try container.encodeIfPresent(signalQuantityMultiplier, forKey: .signalQuantityMultiplier)
-        try container.encodeIfPresent(takeProfitValueType, forKey: .takeProfitValueType)
-        try container.encodeIfPresent(takeProfitPercent, forKey: .takeProfitPercent)
-        try container.encodeIfPresent(takeProfitAmount, forKey: .takeProfitAmount)
-        try container.encodeIfPresent(takeProfitPnlAmount, forKey: .takeProfitPnlAmount)
-        try container.encodeIfPresent(stopLossValueType, forKey: .stopLossValueType)
-        try container.encodeIfPresent(stopLossPercent, forKey: .stopLossPercent)
-        try container.encodeIfPresent(stopLossAmount, forKey: .stopLossAmount)
-        try container.encodeIfPresent(stopLossPnlAmount, forKey: .stopLossPnlAmount)
+        switch intrinsicValue {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(intrinsicValue, forKey: .intrinsicValue)
+        }
+        switch expirationType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(expirationType, forKey: .expirationType)
+        }
+        switch expiration {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(expiration, forKey: .expiration)
+        }
+        switch strikeCount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(strikeCount, forKey: .strikeCount)
+        }
+        switch strikesAway {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(strikesAway, forKey: .strikesAway)
+        }
+        switch quantityCalculationMethod {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(quantityCalculationMethod, forKey: .quantityCalculationMethod)
+        }
+        switch amountPerPosition {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(amountPerPosition, forKey: .amountPerPosition)
+        }
+        switch riskPerPosition {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(riskPerPosition, forKey: .riskPerPosition)
+        }
+        switch riskPercentPerPosition {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(riskPercentPerPosition, forKey: .riskPercentPerPosition)
+        }
+        switch percentOfBuyingPower {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(percentOfBuyingPower, forKey: .percentOfBuyingPower)
+        }
+        switch quantity {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(quantity, forKey: .quantity)
+        }
+        switch signalQuantityMultiplier {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(signalQuantityMultiplier, forKey: .signalQuantityMultiplier)
+        }
+        switch takeProfitValueType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(takeProfitValueType, forKey: .takeProfitValueType)
+        }
+        switch takeProfitPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(takeProfitPercent, forKey: .takeProfitPercent)
+        }
+        switch takeProfitAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(takeProfitAmount, forKey: .takeProfitAmount)
+        }
+        switch takeProfitPnlAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(takeProfitPnlAmount, forKey: .takeProfitPnlAmount)
+        }
+        switch stopLossValueType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(stopLossValueType, forKey: .stopLossValueType)
+        }
+        switch stopLossPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(stopLossPercent, forKey: .stopLossPercent)
+        }
+        switch stopLossAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(stopLossAmount, forKey: .stopLossAmount)
+        }
+        switch stopLossPnlAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(stopLossPnlAmount, forKey: .stopLossPnlAmount)
+        }
         try container.encodeIfPresent(allowAddToPosition, forKey: .allowAddToPosition)
         try container.encodeIfPresent(allowEntryExtendedHours, forKey: .allowEntryExtendedHours)
         try container.encodeIfPresent(allowExitExtendedHours, forKey: .allowExitExtendedHours)
-        try container.encodeIfPresent(entryTrailType, forKey: .entryTrailType)
-        try container.encodeIfPresent(entryTrailAmount, forKey: .entryTrailAmount)
-        try container.encodeIfPresent(entryTrailPercent, forKey: .entryTrailPercent)
-        try container.encodeIfPresent(entryBidAskSpreadValueType, forKey: .entryBidAskSpreadValueType)
-        try container.encodeIfPresent(entryBidAskSpreadFilter, forKey: .entryBidAskSpreadFilter)
-        try container.encodeIfPresent(entryBidAskSpreadFilterPercent, forKey: .entryBidAskSpreadFilterPercent)
+        switch entryTrailType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryTrailType, forKey: .entryTrailType)
+        }
+        switch entryTrailAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryTrailAmount, forKey: .entryTrailAmount)
+        }
+        switch entryTrailPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryTrailPercent, forKey: .entryTrailPercent)
+        }
+        switch entryBidAskSpreadValueType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryBidAskSpreadValueType, forKey: .entryBidAskSpreadValueType)
+        }
+        switch entryBidAskSpreadFilter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryBidAskSpreadFilter, forKey: .entryBidAskSpreadFilter)
+        }
+        switch entryBidAskSpreadFilterPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryBidAskSpreadFilterPercent, forKey: .entryBidAskSpreadFilterPercent)
+        }
         try container.encodeIfPresent(useSignalEntryBidAskSpreadFilter, forKey: .useSignalEntryBidAskSpreadFilter)
-        try container.encodeIfPresent(entryCancelAfter, forKey: .entryCancelAfter)
+        switch entryCancelAfter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryCancelAfter, forKey: .entryCancelAfter)
+        }
         try container.encodeIfPresent(useSignalEntryCancelAfter, forKey: .useSignalEntryCancelAfter)
-        try container.encodeIfPresent(entryRejectAfter, forKey: .entryRejectAfter)
+        switch entryRejectAfter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryRejectAfter, forKey: .entryRejectAfter)
+        }
         try container.encodeIfPresent(useSignalEntryRejectAfter, forKey: .useSignalEntryRejectAfter)
-        try container.encodeIfPresent(exitTrailType, forKey: .exitTrailType)
-        try container.encodeIfPresent(exitTrailAmount, forKey: .exitTrailAmount)
-        try container.encodeIfPresent(exitTrailPercent, forKey: .exitTrailPercent)
-        try container.encodeIfPresent(exitCancelAfter, forKey: .exitCancelAfter)
+        switch exitTrailType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitTrailType, forKey: .exitTrailType)
+        }
+        switch exitTrailAmount {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitTrailAmount, forKey: .exitTrailAmount)
+        }
+        switch exitTrailPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitTrailPercent, forKey: .exitTrailPercent)
+        }
+        switch exitCancelAfter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitCancelAfter, forKey: .exitCancelAfter)
+        }
         try container.encodeIfPresent(useSignalExitCancelAfter, forKey: .useSignalExitCancelAfter)
-        try container.encodeIfPresent(exitBidAskSpreadValueType, forKey: .exitBidAskSpreadValueType)
-        try container.encodeIfPresent(exitBidAskSpreadFilter, forKey: .exitBidAskSpreadFilter)
-        try container.encodeIfPresent(exitBidAskSpreadFilterPercent, forKey: .exitBidAskSpreadFilterPercent)
+        switch exitBidAskSpreadValueType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitBidAskSpreadValueType, forKey: .exitBidAskSpreadValueType)
+        }
+        switch exitBidAskSpreadFilter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitBidAskSpreadFilter, forKey: .exitBidAskSpreadFilter)
+        }
+        switch exitBidAskSpreadFilterPercent {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitBidAskSpreadFilterPercent, forKey: .exitBidAskSpreadFilterPercent)
+        }
         try container.encodeIfPresent(useSignalExitBidAskSpreadFilter, forKey: .useSignalExitBidAskSpreadFilter)
-        try container.encodeIfPresent(exitRejectAfter, forKey: .exitRejectAfter)
+        switch exitRejectAfter {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitRejectAfter, forKey: .exitRejectAfter)
+        }
         try container.encodeIfPresent(useSignalExitRejectAfter, forKey: .useSignalExitRejectAfter)
         try container.encodeIfPresent(cancelEnabled, forKey: .cancelEnabled)
-        try container.encodeIfPresent(cancelWaitTimeout, forKey: .cancelWaitTimeout)
-        try container.encodeIfPresent(exitWaitTimeout, forKey: .exitWaitTimeout)
+        switch cancelWaitTimeout {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(cancelWaitTimeout, forKey: .cancelWaitTimeout)
+        }
+        switch exitWaitTimeout {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitWaitTimeout, forKey: .exitWaitTimeout)
+        }
         try container.encodeIfPresent(retryFailedToPlan, forKey: .retryFailedToPlan)
-        try container.encodeIfPresent(retryMaxRetries, forKey: .retryMaxRetries)
-        try container.encodeIfPresent(retryDelayMilliseconds, forKey: .retryDelayMilliseconds)
-        try container.encodeIfPresent(retryMultiplier, forKey: .retryMultiplier)
-        try container.encodeIfPresent(retryMaxDelayMilliseconds, forKey: .retryMaxDelayMilliseconds)
+        switch retryMaxRetries {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(retryMaxRetries, forKey: .retryMaxRetries)
+        }
+        switch retryDelayMilliseconds {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(retryDelayMilliseconds, forKey: .retryDelayMilliseconds)
+        }
+        switch retryMultiplier {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(retryMultiplier, forKey: .retryMultiplier)
+        }
+        switch retryMaxDelayMilliseconds {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(retryMaxDelayMilliseconds, forKey: .retryMaxDelayMilliseconds)
+        }
         try container.encodeIfPresent(tradeLockingEnabled, forKey: .tradeLockingEnabled)
         try container.encodeIfPresent(subtractExitQuantity, forKey: .subtractExitQuantity)
         try container.encodeIfPresent(useFractionalQuantity, forKey: .useFractionalQuantity)
-        try container.encodeIfPresent(timezone, forKey: .timezone)
+        switch timezone {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(timezone, forKey: .timezone)
+        }
         try container.encodeIfPresent(allowExitOutsideTradingWindows, forKey: .allowExitOutsideTradingWindows)
-        try container.encodeIfPresent(entryMarketPriceType, forKey: .entryMarketPriceType)
-        try container.encodeIfPresent(exitMarketPriceType, forKey: .exitMarketPriceType)
-        try container.encodeIfPresent(exitBreakevenOffset, forKey: .exitBreakevenOffset)
-        try container.encodeIfPresent(tradingWindows, forKey: .tradingWindows)
-        try container.encodeIfPresent(entryOrderType, forKey: .entryOrderType)
-        try container.encodeIfPresent(exitOrderType, forKey: .exitOrderType)
-        try container.encodeIfPresent(entryTimeInForce, forKey: .entryTimeInForce)
-        try container.encodeIfPresent(exitTimeInForce, forKey: .exitTimeInForce)
-        try container.encodeIfPresent(stopLossType, forKey: .stopLossType)
+        switch entryMarketPriceType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryMarketPriceType, forKey: .entryMarketPriceType)
+        }
+        switch exitMarketPriceType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitMarketPriceType, forKey: .exitMarketPriceType)
+        }
+        switch exitBreakevenOffset {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitBreakevenOffset, forKey: .exitBreakevenOffset)
+        }
+        switch tradingWindows {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(tradingWindows, forKey: .tradingWindows)
+        }
+        switch entryOrderType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryOrderType, forKey: .entryOrderType)
+        }
+        switch exitOrderType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitOrderType, forKey: .exitOrderType)
+        }
+        switch entryTimeInForce {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(entryTimeInForce, forKey: .entryTimeInForce)
+        }
+        switch exitTimeInForce {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(exitTimeInForce, forKey: .exitTimeInForce)
+        }
+        switch stopLossType {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(stopLossType, forKey: .stopLossType)
+        }
         try container.encodeIfPresent(useSignalSettings, forKey: .useSignalSettings)
         try container.encodeIfPresent(useSignalContract, forKey: .useSignalContract)
         try container.encodeIfPresent(useSignalQuantity, forKey: .useSignalQuantity)
@@ -532,17 +697,38 @@ public struct UpdateStrategyInput: Sendable, ModelBuilder, Codable, Hashable {
         try container.encodeIfPresent(useSignalExitTimeInForce, forKey: .useSignalExitTimeInForce)
         try container.encodeIfPresent(useSignalEntryPrice, forKey: .useSignalEntryPrice)
         try container.encodeIfPresent(useSignalExitPrice, forKey: .useSignalExitPrice)
-        try container.encodeIfPresent(description, forKey: .description)
-        try container.encodeIfPresent(style, forKey: .style)
+        switch description {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(description, forKey: .description)
+        }
+        switch style {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(style, forKey: .style)
+        }
         try container.encodeIfPresent(allowAutoSubmit, forKey: .allowAutoSubmit)
         try container.encodeIfPresent(allowLiveTrading, forKey: .allowLiveTrading)
         try container.encodeIfPresent(allowBatchSignals, forKey: .allowBatchSignals)
         try container.encodeIfPresent(allowAnyTicker, forKey: .allowAnyTicker)
-        try container.encodeIfPresent(tickers, forKey: .tickers)
-        try container.encodeIfPresent(allowedSender, forKey: .allowedSender)
-        try container.encodeIfPresent(limitToIpAddresses, forKey: .limitToIpAddresses)
-        try container.encodeIfPresent(notificationsChoice, forKey: .notificationsChoice)
-        try container.encodeIfPresent(emailsToNotify, forKey: .emailsToNotify)
+        switch tickers {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(tickers, forKey: .tickers)
+        }
+        switch allowedSender {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(allowedSender, forKey: .allowedSender)
+        }
+        switch limitToIpAddresses {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(limitToIpAddresses, forKey: .limitToIpAddresses)
+        }
+        switch notificationsChoice {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(notificationsChoice, forKey: .notificationsChoice)
+        }
+        switch emailsToNotify {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(emailsToNotify, forKey: .emailsToNotify)
+        }
         try container.encodeIfPresent(defaults, forKey: .defaults)
         try container.encodeIfPresent(name, forKey: .name)
     }

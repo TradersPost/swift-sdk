@@ -12,6 +12,9 @@ do {
         switch event {
         case let .message(.quote(quote)):
             print(quote.quote.symbol, quote.quote.bid ?? "-", quote.quote.ask ?? "-")
+        case let .message(.error(refused)):
+            // A command was refused; the stream ends by itself only when no subscription is left.
+            print("refused:", refused.code, refused.message)
         case let .message(.unknown(message)):
             print("a message this version does not know:", message.type ?? "?")
         case let .reconnecting(reconnect):

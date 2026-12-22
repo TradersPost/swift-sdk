@@ -121,6 +121,25 @@ final class ContractTests: XCTestCase {
 
     // MARK: writes and dry runs
 
+    func testAStrategySettingClearedIsSentAsNullAndOneLeftOutIsNotSent() async throws {
+        let base = try baseURL()
+        _ = try await mock(base, "/__reset")
+
+        let changes = CreateStrategyInput(quantityCalculationMethod: .encodeValue(.amountPerPosition), amountPerPosition: "1000", quantity: .encodeNull, takeProfitValueType: .encodeNull, tickers: .encodeNull, name: "s")
+        _ = try await client(base).strategies.create(body: changes, idempotencyKey: "key-1")
+        _ = try await client(base).strategies.create(body: changes, idempotencyKey: "key-1")
+        _ = try await client(base).strategies.create(body: CreateStrategyInput(amountPerPosition: "1000", name: "s"))
+
+        let seen = try await requests(base)
+        XCTAssertEqual(seen.first?.body, #"{"amount_per_position":"1000","name":"s","quantity":null,"quantity_calculation_method":"amount_per_position","take_profit_value_type":null,"tickers":null}"#)
+        XCTAssertEqual(seen.first?.body, seen.dropFirst().first?.body, "a repeat under one key is the same bytes")
+        XCTAssertEqual(seen.last?.body, #"{"amount_per_position":"1000","name":"s"}"#)
+
+        // Read back, a null stays a null and a member left out stays left out.
+        let read = try JSONDecoder().decode(CreateStrategyInput.self, from: Data((seen.first?.body ?? "").utf8))
+        XCTAssertEqual(read, changes)
+    }
+
     func testEnableAnswersTheWrittenResultAndSendsAnIdempotencyKey() async throws {
         let base = try baseURL()
         _ = try await mock(base, "/__reset")
@@ -175,6 +194,29 @@ final class ContractTests: XCTestCase {
 
         let sent = try await requests(base).first?.headers["idempotency-key"]
         XCTAssertEqual(sent, "key-123")
+    }
+
+    func testAWriteAnsweredIdempotencyInProgressHasAnUnknownOutcomeAndNamesItsKey() async throws {
+        let base = try baseURL()
+        let strategies = try client(base).strategies
+
+        for suffix in ["00000000a409", "00000000b409"] {
+            let error = await failure { try await strategies.enable(id: scenario(suffix), idempotencyKey: "key-123") }
+
+            XCTAssertEqual(error.code, "idempotency_in_progress", suffix)
+            XCTAssertTrue(error.outcomeUnknown, suffix)
+            XCTAssertFalse(error.retryable, suffix)
+            XCTAssertEqual(error.idempotencyKey, "key-123", suffix)
+        }
+
+        let preview = await failure { try await strategies.previewEnable(id: scenario("00000000a409")) }
+        let read = await failure { try await strategies.get(id: scenario("00000000a409")) }
+        let conflict = await failure { try await strategies.enable(id: scenario("000000000409")) }
+
+        for error in [preview, read, conflict] {
+            XCTAssertEqual(error.status, 409)
+            XCTAssertFalse(error.outcomeUnknown)
+        }
     }
 
     func testPreviewEnableAnswersThePreviewAndSendsDryRun() async throws {
@@ -497,6 +539,69 @@ final class ContractTests: XCTestCase {
         XCTAssertTrue(StubProtocol.lastURL?.path.hasSuffix("/orders/BRK-123%2Fx") == true || StubProtocol.lastURL?.path.hasSuffix("/orders/BRK-123/x") == true, "\(String(describing: StubProtocol.lastURL))")
     }
 
+    /// A 2xx that cannot be read (a proxy's HTML page, cut off JSON) says the API may have done the write.
+    func testAnUnreadableSuccessOfAWriteIsAnUnknownOutcomeWithItsKey() async throws {
+        for body in ["<html>Sign in</html>", #"{"dry_run":"#] {
+            let client = try stubbed(body: body)
+
+            let write = await failure { try await client.strategies.enable(id: strategy, idempotencyKey: "k-1") }
+            XCTAssertEqual(write.kind, .decoding, body)
+            XCTAssertTrue(write.outcomeUnknown, body)
+            XCTAssertFalse(write.retryable, body)
+            XCTAssertEqual(write.idempotencyKey, "k-1", body)
+
+            let read = await failure { try await client.account.get() }
+            XCTAssertFalse(read.outcomeUnknown, body)
+        }
+    }
+
+    /// A real write answered as a dry run is well formed and still says nothing about what was done.
+    func testAWriteAnsweredAsADryRunIsAnUnknownOutcomeWithItsKey() async throws {
+        let client = try stubbed(body: #"{"dry_run":true,"result":null,"preview":{"would_change":[],"unchanged":[],"not_found":[]}}"#)
+
+        let error = await failure { try await client.strategies.enable(id: strategy, idempotencyKey: "k-1") }
+
+        XCTAssertEqual(error.kind, .decoding)
+        XCTAssertTrue(error.outcomeUnknown)
+        XCTAssertFalse(error.retryable)
+        XCTAssertEqual(error.idempotencyKey, "k-1")
+    }
+
+    func testACancelledWriteThatWasSentIsAnUnknownOutcomeWithItsKey() async throws {
+        let client = try stubbed(body: "{}")
+        let (started, begun) = AsyncStream<Void>.makeStream()
+        StubProtocol.onUnanswered = { begun.yield() }
+        defer { StubProtocol.onUnanswered = nil }
+
+        let write = Task { _ = try await client.strategies.enable(id: strategy, idempotencyKey: "k-1") }
+        for await _ in started { break }
+        write.cancel()
+
+        do {
+            try await write.value
+            XCTFail("expected an error")
+        } catch let error as TradersPostError {
+            XCTAssertTrue(error.outcomeUnknown)
+            XCTAssertFalse(error.retryable)
+            XCTAssertEqual(error.idempotencyKey, "k-1")
+            XCTAssertTrue(error.underlying is CancellationError)
+        }
+
+        // Cancelled before it was sent: nothing happened, and it is the plain cancellation.
+        let count = StubProtocol.count
+        let unsent = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            _ = try await client.strategies.enable(id: strategy)
+        }
+
+        do {
+            try await unsent.value
+            XCTFail("expected a cancellation")
+        } catch is CancellationError {
+            XCTAssertEqual(StubProtocol.count, count)
+        }
+    }
+
     func testADecodingFailureNamesWhereInTheAnswerItHappened() async throws {
         let client = try stubbed(body: #"{"id":"1","name":"N","status":"paid","timezone":"UTC","is_active":"yes"}"#)
 
@@ -664,6 +769,9 @@ final class ContractTests: XCTestCase {
             (404, [:], "{}", [false, false, false, false]),
             (409, [:], "{}", [false, false, false, false]),
             (422, [:], "{}", [false, false, false, false]),
+            (422, [:], #"{"status":422,"code":"order_modify_failed","title":"x","type":"about:blank","outcome_unknown":true}"#, [false, true, true, false]),
+            (409, [:], flagged, [false, true, true, false]),
+            (500, [:], flagged, [false, true, true, false]),
         ]
 
         for (status, headers, body, expected) in table {
@@ -709,7 +817,8 @@ final class ContractTests: XCTestCase {
         XCTAssertFalse(plain500Write.retryable)
 
         let flagged500 = await failure { try await Call.write.run(try stubbed(status: 500, body: #"{"status":500,"code":"x","title":"x","type":"about:blank","outcome_unknown":true}"#)) }
-        XCTAssertFalse(flagged500.outcomeUnknown, "a 500 on a non-order write is never unknown, even when the body says so")
+        XCTAssertTrue(flagged500.outcomeUnknown, "the body says so")
+        XCTAssertFalse(flagged500.retryable)
 
         let flagged500Order = await failure { try await Call.order.run(try stubbed(status: 500, body: #"{"outcome_unknown":true}"#)) }
         XCTAssertTrue(flagged500Order.outcomeUnknown)
@@ -1032,6 +1141,9 @@ private final class StubProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var headers: [String: String] = [:]
     nonisolated(unsafe) static var body = account
 
+    /// Set to leave the request unanswered: called once the request is under way.
+    nonisolated(unsafe) static var onUnanswered: (@Sendable () -> Void)?
+
     static func reset(status: Int, headers: [String: String], body: String) {
         count = 0
         self.status = status
@@ -1046,6 +1158,11 @@ private final class StubProtocol: URLProtocol, @unchecked Sendable {
         StubProtocol.count += 1
         StubProtocol.lastURL = request.url
         StubProtocol.lastHeaders = request.allHTTPHeaderFields ?? [:]
+
+        if let onUnanswered = StubProtocol.onUnanswered {
+            onUnanswered()
+            return
+        }
 
         if let failure = StubProtocol.failure {
             client?.urlProtocol(self, didFailWithError: failure)

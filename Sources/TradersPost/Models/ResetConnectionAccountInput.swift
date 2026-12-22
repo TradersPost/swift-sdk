@@ -18,9 +18,9 @@ public struct ResetConnectionAccountInput: Sendable, ModelBuilder, Codable, Hash
     /** True also deletes the order history. Defaults to false. */
     public var resetOrders: Bool?
     /** Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. */
-    public var mode: TradingMode?
+    public var mode: NullEncodable<TradingMode>
 
-    public init(resetAmount: String, resetPositions: Bool? = nil, resetOrders: Bool? = nil, mode: TradingMode? = nil) {
+    public init(resetAmount: String, resetPositions: Bool? = nil, resetOrders: Bool? = nil, mode: NullEncodable<TradingMode> = .encodeNothing) {
         self.resetAmount = resetAmount
         self.resetPositions = resetPositions
         self.resetOrders = resetOrders
@@ -41,7 +41,10 @@ public struct ResetConnectionAccountInput: Sendable, ModelBuilder, Codable, Hash
         try container.encode(resetAmount, forKey: .resetAmount)
         try container.encodeIfPresent(resetPositions, forKey: .resetPositions)
         try container.encodeIfPresent(resetOrders, forKey: .resetOrders)
-        try container.encodeIfPresent(mode, forKey: .mode)
+        switch mode {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(mode, forKey: .mode)
+        }
     }
 }
 

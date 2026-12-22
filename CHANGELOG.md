@@ -4,6 +4,37 @@ What changed in this SDK, newest first.
 
 ## Unreleased
 
+### 2026-12-22 (API description 0cbb87a8ad0e)
+
+**Breaking changes**
+
+- A request can send null to clear a setting: Nullable request fields now tell left out from null. Java: a setter given null sends null (in orders it is still left out), and your own ObjectMapper needs JsonNullableModule. Rust: these fields are Option<Option<T>>, so Some(x) becomes Some(Some(x)) and Some(None) clears. Swift: they are NullEncodable; literals still work, pass .encodeValue(x) for a variable or enum case and .encodeNull to clear.
+- A cancelled write throws TradersPostError with its idempotency key: Cancelling a write that may have been sent now throws a TradersPostError (kind .connection, underlying CancellationError) with outcomeUnknown true and the idempotencyKey, not a CancellationError. A read is unchanged.
+- Swift: a stream whose only subscription is refused ends with an error: When the server refuses a `subscribe` and no other subscription is accepted or waiting, the stream yields the error message and then throws with kind `.subscriptionRefused`. A `switch` over `TradersPostStreamError.Kind` needs the new case.
+
+**New**
+
+- The OAuth helpers add a dependency for SHA-256: Rust adds the `sha2` and `getrandom` crates; Swift adds `swift-crypto` on Linux, Windows and Android (Apple platforms use CryptoKit). They make the PKCE code challenge and its random verifier.
+- Sign in with OAuth: the helpers for every step: Every SDK now has the OAuth authorization code flow with PKCE that the API supports: build the authorization request, read the redirect (state and issuer checked), trade the code for tokens, renew them, read the server's settings and register an app. Public apps and apps with a secret both work, scopes are typed, a refusal is an `OAuthError` with its code, status and wait, and every address must be `https`. The helpers need no token or client, and the SDK does not store or renew tokens for you.
+- Positions have a current price; option positions and orders name their contract: A position now has `current_price`, null when the broker gives none. An option position has `underlying_symbol`, `strike_price`, `option_type` and `expiration_date`, and an option order and its legs add `underlying_symbol` and `strike_price`. All are null for anything that is not an option, and streamed orders and positions carry them too.
+- Swift: the OAuth helpers take trusted certificates: `OAuthConfig(trustedCertificates:)` trusts a private certificate authority, as the client does. Apple platforms only; on Linux add the CA to the system store.
+- Swift: stream messages can be encoded: The stream message types are `Codable` and `StreamMessage` is `Encodable`, so events can be logged or printed as JSON.
+- Swift: a token provider for access tokens that change while the client lives: `TradersPostClient(tokenProvider:)` takes the place of `token:`: the client asks your closure before every request and streaming session. A provider that fails sends nothing and fails the call with a `.configuration` error. A stream that never connected ends with the error; a connected one asks again.
+
+**Fixed**
+
+- A short Retry-After no longer cuts the reconnect back-off short: A stream refused over and over with a `Retry-After` of a second or less reconnected every second. The wait the server asks for now only makes the back-off longer.
+- A 409 idempotency_in_progress on a write is an unknown outcome: That answer does not say whether the first call was applied, so the error now reports outcome unknown and carries the key. Do not place the order again under a new key: with Retry-After, wait and repeat with the same key, otherwise read the state first.
+- The reconnect notice of a stream carries what failed: When a session or a connection cannot be opened, the reconnect notice now has the error itself, not only a sentence: a token provider's own error is reachable through it.
+- A huge or negative Retry-After is read safely: A `Retry-After` is read as at most ten years, so a hostile number can no longer overflow a duration or fail the call, and a negative value is no advice at all. The error still carries the wait for you to read.
+- A short streaming session is not renewed in a loop: A session that lasts about three minutes or less is now renewed at half the time it has left, and never sooner than ten seconds, instead of at once and again after every answer.
+- A slow reader no longer makes a live stream reconnect: Time spent waiting for your code to take a message no longer counts towards the silence timeout, so a reader that is behind for more than a minute keeps its connection.
+- A body read that times out on Apple is a timeout: A connection that stalls while the body of a successful answer is read now raises the SDK's timeout (or connection) error on Apple platforms, as on Linux, not the system's own error.
+- Swift: a write the API calls unknown is an unknown outcome on any status: `outcomeUnknown` is true when the answer to a write says `outcome_unknown: true`, on any status, a 422 or a 500 of a write that is not an order included. A preview (dry run) is never of unknown outcome.
+- Swift: a cancel is never sent twice on Linux, and a repeated cursor ends a walk: Foundation on Linux sends a request with no body again when a reused connection closes before the answer, so one call could send a cancel or a close twice. One call is now one request: such a call ends with an unknown outcome at its timeout. `listAll` now ends when a page answers the cursor it was asked with, instead of asking for that page for ever.
+- The token provider examples never send a spent refresh token again: They forget the refresh token before they send it and keep the new tokens in memory before they store them, so a failed refresh or store never revokes the sign-in.
+- An unreadable answer to a write leaves its outcome unknown: A success answer to a write that cannot be read (an HTML page, cut off JSON) now says the outcome is unknown and keeps the idempotency key: read the state, or repeat the call with that key.
+
 ### 2026-12-21 (API description e01f41e68979)
 
 **Breaking changes**

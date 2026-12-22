@@ -50,6 +50,9 @@ public struct StreamReconnect: Sendable {
     public let attempt: Int
     public let delay: TimeInterval
     public let cause: StreamDisconnect
+    /// What was thrown when the session or the connection could not be opened (a token provider that failed is the `underlying` of a
+    /// `TradersPostError`); nil for a socket that was closed.
+    public let error: (any Error)?
 }
 
 /// Why a stream that did not fail ended.
@@ -89,14 +92,20 @@ public struct TradersPostStreamError: Error, Sendable, LocalizedError, CustomStr
         /// A command the stream cannot send: `update` of a subscription that is not on it or with a change that does not fit it, or
         /// `resync` on the market stream.
         case invalidCommand
+        /// The server refused a `subscribe` and no other subscription is accepted or waiting for its answer: the stream would deliver
+        /// nothing. `subscription` says which; the `.message(.error)` of the refusal comes just before.
+        case subscriptionRefused
     }
 
     public let kind: Kind
     public let closeCode: Int?
     public let message: String
     public let underlying: (any Error)?
+    /// The refused subscription, for `.subscriptionRefused`.
+    public let subscription: StreamSubscriptionHandle?
 
-    public init(kind: Kind, message: String, closeCode: Int? = nil, underlying: (any Error)? = nil) {
+    public init(kind: Kind, message: String, closeCode: Int? = nil, underlying: (any Error)? = nil, subscription: StreamSubscriptionHandle? = nil) {
+        self.subscription = subscription
         self.kind = kind
         self.message = message
         self.closeCode = closeCode

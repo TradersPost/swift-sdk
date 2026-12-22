@@ -11,9 +11,9 @@ import Foundation
 public struct ConnectionAccountModeInput: Sendable, ModelBuilder, Codable, Hashable {
 
     /** Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. */
-    public var mode: TradingMode?
+    public var mode: NullEncodable<TradingMode>
 
-    public init(mode: TradingMode? = nil) {
+    public init(mode: NullEncodable<TradingMode> = .encodeNothing) {
         self.mode = mode
     }
 
@@ -25,7 +25,10 @@ public struct ConnectionAccountModeInput: Sendable, ModelBuilder, Codable, Hasha
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(mode, forKey: .mode)
+        switch mode {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(mode, forKey: .mode)
+        }
     }
 }
 

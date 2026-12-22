@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// The version of this SDK, sent in the User-Agent.
-let tradersPostSDKVersion = "0.3.1"
+let tradersPostSDKVersion = "0.4.0"
 
 extension TradersPostClient {
     /// The API the client talks to unless `baseURL` says otherwise.
@@ -13,6 +13,10 @@ extension TradersPostClient {
     /// The environment variable the client reads the token from when none is passed.
     public static let tokenEnvironmentVariable = "TRADERSPOST_TOKEN"
 }
+
+/// What answers the access token to send now: of an OAuth ``TokenSet`` your app keeps and refreshes, for example. The client calls it
+/// before every request and before every streaming session it creates, keeps no value and refreshes nothing.
+public typealias TokenProvider = @Sendable () async throws -> String
 
 /// The `URLSession` of a client: its own, which it invalidates when the client is released, or one the caller passed in.
 final class SessionBox: Sendable {
@@ -48,7 +52,7 @@ final class ClientConfiguration: TradersPostAPIConfiguration, @unchecked Sendabl
     let timeout: TimeInterval
     private let again: @Sendable (TimeInterval?, [String: String], (@Sendable (ResponseInfo) -> Void)?) -> ClientConfiguration
 
-    init(baseURL: String, token: String, userAgent: String, timeout: TimeInterval, box: SessionBox, observer: (@Sendable (ResponseInfo) -> Void)?, codableHelper: CodableHelper? = nil) {
+    init(baseURL: String, token: String?, userAgent: String, timeout: TimeInterval, box: SessionBox, observer: (@Sendable (ResponseInfo) -> Void)?, codableHelper: CodableHelper? = nil) {
         self.box = box
         self.timeout = timeout
 
@@ -71,9 +75,13 @@ final class ClientConfiguration: TradersPostAPIConfiguration, @unchecked Sendabl
             return configuration
         }
 
+        var headers = ["User-Agent": userAgent, "Accept": "application/json"]
+        // With a token provider each call brings its own `Authorization`.
+        headers["Authorization"] = token.map { "Bearer \($0)" }
+
         super.init(
             basePath: baseURL,
-            customHeaders: ["Authorization": "Bearer \(token)", "User-Agent": userAgent, "Accept": "application/json"],
+            customHeaders: headers,
             requestBuilderFactory: TradersPostRequestBuilderFactory(),
             apiResponseQueue: DispatchQueue(label: "io.traderspost.responses"),
             codableHelper: helper,
@@ -170,6 +178,16 @@ enum Wire {
                 request.httpBody = Data(lowered.utf8)
             }
         }
+
+        #if canImport(FoundationNetworking)
+        // libcurl, which Foundation on Linux sends with, sends a request again by itself when a reused connection dies before the
+        // answer, and the client never repeats a write. It cannot send a body it has used up again, so a write that has none (a
+        // cancel, a close) is given an empty object, which the API reads as no body.
+        if !["GET", "HEAD"].contains(request.httpMethod ?? "GET"), request.httpBody?.isEmpty ?? true {
+            request.httpBody = Data("{}".utf8)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        #endif
 
         return request
     }
@@ -300,8 +318,12 @@ public struct ResponseInfo: Sendable {
 /// Runs the calls of the generated code for a client and turns what they throw into `TradersPostError`. It never retries: a call is
 /// sent once, and what the caller needs to decide (`retryAfter`, the headers, the body, the idempotency key sent, the advisory
 /// `retryable`) is on the error.
-final class Transport: Sendable {
+final class Transport: Sendable, CustomReflectable {
     private let base: ClientConfiguration
+    private let tokenProvider: TokenProvider?
+
+    /// `dump` of a client shows nothing of what it sends: the token is in there.
+    var customMirror: Mirror { Mirror(self, children: [:], displayStyle: .class) }
 
     /// The configuration of a call: when it runs inside `withResponse`, one that also reports its answers there.
     var configuration: ClientConfiguration {
@@ -316,7 +338,7 @@ final class Transport: Sendable {
         }
     }
 
-    init(token: String?, baseURL: URL?, timeout: TimeInterval, session: URLSession?, userAgentSuffix: String?, trustedCertificates: TrustedCertificates? = nil, observer: (@Sendable (ResponseInfo) -> Void)?) throws {
+    init(token: String?, tokenProvider: TokenProvider? = nil, baseURL: URL?, timeout: TimeInterval, session: URLSession?, userAgentSuffix: String?, trustedCertificates: TrustedCertificates? = nil, observer: (@Sendable (ResponseInfo) -> Void)?) throws {
         if trustedCertificates != nil {
             guard session == nil else {
                 throw TradersPostError.configuration("trustedCertificates cannot be used with session: a session is yours to configure. Give it the delegate of TrustedCertificates.sessionDelegate() instead.")
@@ -327,13 +349,24 @@ final class Transport: Sendable {
             }
         }
 
-        let given = token ?? ProcessInfo.processInfo.environment[TradersPostClient.tokenEnvironmentVariable]
+        var secret: String?
 
-        guard let secret = given?.trimmingCharacters(in: .whitespacesAndNewlines), !secret.isEmpty else {
-            throw TradersPostError.configuration(
-                "No API token: pass `token:` or set the \(TradersPostClient.tokenEnvironmentVariable) environment variable."
-            )
+        if tokenProvider != nil {
+            guard token == nil else {
+                throw TradersPostError.configuration("Pass either `token:` or `tokenProvider:`, not both.")
+            }
+        } else {
+            let given = token ?? ProcessInfo.processInfo.environment[TradersPostClient.tokenEnvironmentVariable]
+            secret = given?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            guard let secret, !secret.isEmpty else {
+                throw TradersPostError.configuration(
+                    "No API token: pass `token:` or `tokenProvider:`, or set the \(TradersPostClient.tokenEnvironmentVariable) environment variable."
+                )
+            }
         }
+
+        self.tokenProvider = tokenProvider
 
         guard timeout > 0 else {
             throw TradersPostError.configuration("timeout must be more than 0 seconds.")
@@ -372,23 +405,64 @@ final class Transport: Sendable {
         return given ?? options?.idempotencyKey ?? newIdempotencyKey()
     }
 
+    /// The token of the provider, or an error that says nothing was sent. It never holds the token.
+    private static func token(from provider: TokenProvider) async throws -> String {
+        let given: String
+
+        do {
+            given = try await provider()
+        } catch let cancelled as CancellationError {
+            throw cancelled
+        } catch {
+            throw TradersPostError.tokenProvider("The token provider failed, so nothing was sent.", underlying: error)
+        }
+
+        let token = given.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !token.isEmpty, !token.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
+            throw TradersPostError.tokenProvider("The token provider answered no usable token, so nothing was sent.")
+        }
+
+        return token
+    }
+
     /// Runs `call` once. `write` is a call that changes something (it was sent with `idempotencyKey`), `brokerOrder` one that reaches a
     /// broker; they only decide the advice `retryable` of the error it throws.
     func send<T: Sendable>(options: RequestOptions? = nil, write: Bool = false, brokerOrder: Bool = false, idempotencyKey: String? = nil, _ call: () async throws -> T) async throws -> T {
         do {
             try options?.validate(write: write)
 
-            let scope = options.map { CallScope(timeout: $0.timeout, headers: $0.headers, onResponse: $0.onResponse) }
+            var scope = options.map { CallScope(timeout: $0.timeout, headers: $0.headers, onResponse: $0.onResponse) }
 
-            return try await CallScope.$current.withValue(scope) { try await call() }
+            if let tokenProvider {
+                try Task.checkCancellation()
+                let token = try await Transport.token(from: tokenProvider)
+                var authorized = scope ?? CallScope(timeout: nil, headers: [:], onResponse: nil)
+                authorized.headers["Authorization"] = "Bearer \(token)"
+                scope = authorized
+            }
+
+            // Cancelled before anything was sent: nothing happened, so it is the plain cancellation.
+            try Task.checkCancellation()
+
+            let prepared = scope
+
+            return try await CallScope.$current.withValue(prepared) { try await call() }
         } catch let response as ErrorResponse {
             let failure = TradersPostError(response, write: write, brokerOrder: brokerOrder, idempotencyKey: idempotencyKey)
 
-            if (failure.underlying as? URLError)?.code == .cancelled || Task.isCancelled {
-                throw CancellationError()
+            let cancelled = (failure.underlying as? URLError)?.code == .cancelled || failure.underlying is CancellationError || Task.isCancelled
+
+            guard cancelled else { throw failure }
+
+            guard write else { throw CancellationError() }
+
+            // A write the API answered with an error is settled: the answer says more than the cancellation.
+            if let status = failure.status, !(200..<300).contains(status) {
+                throw failure
             }
 
-            throw failure
+            throw TradersPostError.cancelledWrite(status: failure.status, idempotencyKey: idempotencyKey)
         }
     }
 }
