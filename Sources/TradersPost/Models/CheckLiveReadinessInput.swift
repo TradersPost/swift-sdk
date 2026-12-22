@@ -13,11 +13,11 @@ public struct CheckLiveReadinessInput: Sendable, ModelBuilder, Codable, Hashable
     public static let connectionIdRule = StringRule(minLength: nil, maxLength: nil, pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     public static let connectionAccountIdRule = StringRule(minLength: nil, maxLength: nil, pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     /** The live connection the subscription would use. Left out, the connection the subscription has now. */
-    public var connectionId: String?
+    public var connectionId: NullEncodable<String>
     /** The connection account to check, when it is not the connection itself. It has to belong to the connection. */
-    public var connectionAccountId: String?
+    public var connectionAccountId: NullEncodable<String>
 
-    public init(connectionId: String? = nil, connectionAccountId: String? = nil) {
+    public init(connectionId: NullEncodable<String> = .encodeNothing, connectionAccountId: NullEncodable<String> = .encodeNothing) {
         self.connectionId = connectionId
         self.connectionAccountId = connectionAccountId
     }
@@ -31,8 +31,14 @@ public struct CheckLiveReadinessInput: Sendable, ModelBuilder, Codable, Hashable
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(connectionId, forKey: .connectionId)
-        try container.encodeIfPresent(connectionAccountId, forKey: .connectionAccountId)
+        switch connectionId {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(connectionId, forKey: .connectionId)
+        }
+        switch connectionAccountId {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(connectionAccountId, forKey: .connectionAccountId)
+        }
     }
 }
 

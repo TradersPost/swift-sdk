@@ -12,13 +12,13 @@ public struct BuildSignalInput: Sendable, ModelBuilder, Codable, Hashable {
 
     public static let strategyIdRule = StringRule(minLength: nil, maxLength: nil, pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     /** Only checks that the strategy is one of the account. */
-    public var strategyId: String?
+    public var strategyId: NullEncodable<String>
     /** `tradingview` (the default) writes TradingView placeholders for the dynamic fields, `generic` the literal JSON. */
-    public var source: SignalSource?
+    public var source: NullEncodable<SignalSource>
     /** The signal payload to build the alert from, in the webhook's own names (`ticker`, `action`, `limitPrice`, `takeProfit.percent`...), a JSON object. A member that is missing or wrong is not refused here (an alert can be built from a template that is not complete yet): the answer lists the mistakes in `errors`, as the dry run of a signal does. */
     public var payload: SignalPayload
 
-    public init(strategyId: String? = nil, source: SignalSource? = nil, payload: SignalPayload) {
+    public init(strategyId: NullEncodable<String> = .encodeNothing, source: NullEncodable<SignalSource> = .encodeNothing, payload: SignalPayload) {
         self.strategyId = strategyId
         self.source = source
         self.payload = payload
@@ -34,8 +34,14 @@ public struct BuildSignalInput: Sendable, ModelBuilder, Codable, Hashable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(strategyId, forKey: .strategyId)
-        try container.encodeIfPresent(source, forKey: .source)
+        switch strategyId {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(strategyId, forKey: .strategyId)
+        }
+        switch source {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(source, forKey: .source)
+        }
         try container.encode(payload, forKey: .payload)
     }
 }

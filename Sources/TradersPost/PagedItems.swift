@@ -44,8 +44,9 @@ public struct PagedItems<Item: Sendable>: AsyncSequence, Sendable {
                 let page = try await fetch(cursor)
                 buffer = page.items
                 index = 0
+                // A page that answers the cursor it was asked with would be asked again for ever: the walk ends instead.
+                finished = page.next == nil || page.next == cursor
                 cursor = page.next
-                finished = cursor == nil
             }
 
             defer { index += 1 }

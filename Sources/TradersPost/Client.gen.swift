@@ -1637,6 +1637,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
     ///
     /// - Parameters:
     ///   - token: The token. Left out, the `TRADERSPOST_TOKEN` environment variable; with neither this throws.
+    ///   - tokenProvider: In place of `token:`, never with it: answers the access token to send now. It is called before every request and every
+    ///     streaming session; a failure or an empty answer fails that call with a `.configuration` error before anything is sent.
     ///   - baseURL: The API. Defaults to `https://api.traderspost.io`; the environment is never read for it.
     ///   - timeout: Seconds a request may wait for the API before it fails. Defaults to 30.
     ///   - session: The `URLSession` to send with, for a proxy, certificate pinning or a test (a `URLProtocol` stub). Left out, the client
@@ -1651,6 +1653,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
     ///   - responseObserver: Called with the status, headers and request id of every answer, to log or to read `idempotentReplayed`.
     public init(
         token: String? = nil,
+        tokenProvider: TokenProvider? = nil,
         baseURL: URL? = nil,
         timeout: TimeInterval = 30,
         session: URLSession? = nil,
@@ -1659,7 +1662,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         gatewayURL: String? = nil,
         responseObserver: (@Sendable (ResponseInfo) -> Void)? = nil
     ) throws {
-        let transport = try Transport(token: token, baseURL: baseURL, timeout: timeout, session: session, userAgentSuffix: userAgentSuffix, trustedCertificates: trustedCertificates, observer: responseObserver)
+        let transport = try Transport(token: token, tokenProvider: tokenProvider, baseURL: baseURL, timeout: timeout, session: session, userAgentSuffix: userAgentSuffix, trustedCertificates: trustedCertificates, observer: responseObserver)
         self.trustedCertificates = trustedCertificates
         self.streamGateway = try StreamGateway.resolve(gatewayURL)
         self.accountResource = AccountResource(transport: transport)
@@ -1714,7 +1717,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.deleteConnectionAccount(id: id, mode: mode, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeleteWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteConnectionAccount answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteConnectionAccount answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1733,7 +1736,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.deleteConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeleteManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteConnectionAccounts answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteConnectionAccounts answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1752,7 +1755,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.disableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableConnectionAccount answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableConnectionAccount answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1771,7 +1774,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.disableConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableConnectionAccounts answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableConnectionAccounts answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1790,7 +1793,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.enableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableConnectionAccount answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableConnectionAccount answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1809,7 +1812,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.enableConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableConnectionAccounts answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableConnectionAccounts answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1843,7 +1846,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.lockConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockWritten(written) = outcome else {
-                throw TradersPostError.unexpected("lockConnectionAccount answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("lockConnectionAccount answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1862,7 +1865,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.lockConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("lockConnectionAccounts answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("lockConnectionAccounts answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1881,7 +1884,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.resetConnectionAccount(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsResetWritten(written) = outcome else {
-                throw TradersPostError.unexpected("resetConnectionAccount answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("resetConnectionAccount answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1909,7 +1912,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.createConnection(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsCreateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("createConnection answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("createConnection answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1928,7 +1931,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.deleteConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeleteWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteConnection answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteConnection answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1947,7 +1950,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.deleteConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeleteManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteConnections answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteConnections answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1966,7 +1969,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.disableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableConnection answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableConnection answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -1985,7 +1988,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.disableConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableConnections answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableConnections answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2004,7 +2007,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.enableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableConnection answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableConnection answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2023,7 +2026,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.enableConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableConnections answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableConnections answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2052,7 +2055,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.lockConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockWritten(written) = outcome else {
-                throw TradersPostError.unexpected("lockConnection answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("lockConnection answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2071,7 +2074,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.lockConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("lockConnections answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("lockConnections answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2108,7 +2111,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.cancelConnectionAccountOrder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelWritten(written) = outcome else {
-                throw TradersPostError.unexpected("cancelConnectionAccountOrder answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("cancelConnectionAccountOrder answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2127,7 +2130,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.cancelAllConnectionAccountOrders(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelAllWritten(written) = outcome else {
-                throw TradersPostError.unexpected("cancelAllConnectionAccountOrders answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("cancelAllConnectionAccountOrders answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2146,7 +2149,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.createConnectionAccountOrder(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCreateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("createConnectionAccountOrder answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("createConnectionAccountOrder answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2175,7 +2178,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.modifyConnectionAccountOrder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersModifyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("modifyConnectionAccountOrder answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("modifyConnectionAccountOrder answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2198,7 +2201,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await PositionsAPI.closeConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsCloseWritten(written) = outcome else {
-                throw TradersPostError.unexpected("closeConnectionAccountPosition answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("closeConnectionAccountPosition answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2217,7 +2220,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await PositionsAPI.closeAllConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsCloseAllWritten(written) = outcome else {
-                throw TradersPostError.unexpected("closeAllConnectionAccountPositions answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("closeAllConnectionAccountPositions answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2279,7 +2282,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SignalsAPI.submitSignal(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSignalsSubmitWritten(written) = outcome else {
-                throw TradersPostError.unexpected("submitSignal answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("submitSignal answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2302,7 +2305,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.createStrategy(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesCreateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("createStrategy answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("createStrategy answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2321,7 +2324,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeleteWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteStrategy answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteStrategy answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2340,7 +2343,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategyAccesses(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessDeleteManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteStrategyAccesses answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteStrategyAccesses answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2359,7 +2362,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeleteManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteStrategies answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteStrategies answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2378,7 +2381,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.disableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableStrategy answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableStrategy answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2397,7 +2400,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.disableStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableStrategies answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableStrategies answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2416,7 +2419,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.enableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableStrategy answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableStrategy answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2435,7 +2438,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.enableStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableStrategies answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableStrategies answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2464,7 +2467,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.grantStrategyAccess(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessGrantWritten(written) = outcome else {
-                throw TradersPostError.unexpected("grantStrategyAccess answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("grantStrategyAccess answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2493,7 +2496,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.rotateStrategyWebhook(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesWebhookRotateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("rotateStrategyWebhook answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("rotateStrategyWebhook answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2512,7 +2515,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.updateStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesUpdateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("updateStrategy answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("updateStrategy answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2554,7 +2557,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.createSubscription(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsCreateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("createSubscription answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("createSubscription answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2573,7 +2576,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.deleteSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeleteWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteSubscription answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteSubscription answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2592,7 +2595,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.deleteSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeleteManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("deleteSubscriptions answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("deleteSubscriptions answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2611,7 +2614,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.disableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableSubscription answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableSubscription answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2630,7 +2633,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.disableSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("disableSubscriptions answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("disableSubscriptions answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2649,7 +2652,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.enableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnableWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableSubscription answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableSubscription answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2668,7 +2671,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.enableSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnableManyWritten(written) = outcome else {
-                throw TradersPostError.unexpected("enableSubscriptions answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("enableSubscriptions answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2697,7 +2700,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.updateSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsUpdateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("updateSubscription answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("updateSubscription answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2734,7 +2737,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.approveTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesApproveWritten(written) = outcome else {
-                throw TradersPostError.unexpected("approveTrade answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("approveTrade answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2763,7 +2766,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.markTradeRead(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesMarkReadWritten(written) = outcome else {
-                throw TradersPostError.unexpected("markTradeRead answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("markTradeRead answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2782,7 +2785,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.rejectTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRejectWritten(written) = outcome else {
-                throw TradersPostError.unexpected("rejectTrade answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("rejectTrade answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2801,7 +2804,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.retryTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRetryWritten(written) = outcome else {
-                throw TradersPostError.unexpected("retryTrade answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("retryTrade answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2820,7 +2823,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.unqueueTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUnqueueWritten(written) = outcome else {
-                throw TradersPostError.unexpected("unqueueTrade answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("unqueueTrade answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }
@@ -2839,7 +2842,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.updateTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUpdateWritten(written) = outcome else {
-                throw TradersPostError.unexpected("updateTrade answered a preview for a call that is not a dry run.")
+                throw TradersPostError.unexpected("updateTrade answered a preview for a call that is not a dry run.", idempotencyKey: idempotencyKey)
             }
             return written.result
         }

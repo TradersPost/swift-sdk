@@ -14,9 +14,9 @@ public struct ConnectionAccountSelection: Sendable, ModelBuilder, Codable, Hasha
     /** The id of the connection account. */
     public var id: String
     /** Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out. */
-    public var mode: TradingMode?
+    public var mode: NullEncodable<TradingMode>
 
-    public init(id: String, mode: TradingMode? = nil) {
+    public init(id: String, mode: NullEncodable<TradingMode> = .encodeNothing) {
         self.id = id
         self.mode = mode
     }
@@ -31,7 +31,10 @@ public struct ConnectionAccountSelection: Sendable, ModelBuilder, Codable, Hasha
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
-        try container.encodeIfPresent(mode, forKey: .mode)
+        switch mode {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(mode, forKey: .mode)
+        }
     }
 }
 

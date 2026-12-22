@@ -40,6 +40,8 @@ final class StreamRunner: Sendable {
         var goodbyeAfterMs: Int?
         var goodbyeReason: String?
         var silent = false
+        /// True while an event waits for the consumer to take it: nothing is read meanwhile, so that wait is no silence of the server.
+        var delivering = false
         var failure: StreamDisconnect?
     }
 
@@ -59,6 +61,10 @@ final class StreamRunner: Sendable {
     /// The 401 refusals in a row, since the last connection that reached `hello`: the first is retried with a new session (a ticket can
     /// be refused for a clock or a race and a new one is fine), the second ends the stream.
     private let unauthorized = Locked<Int>(0)
+    /// A connection reached `hello`: from then on a token provider that fails is waited out.
+    private let connected = Locked(false)
+    /// What the attempt in progress failed with, for the reconnect notice.
+    private let failure = Locked<(any Error)?>(nil)
 
     /// What the stream is subscribed to, and what this connection has been told and answered.
     private struct Book: Sendable {
@@ -70,6 +76,8 @@ final class StreamRunner: Sendable {
         var sent: [Int: StreamSubscription] = [:]
         /// The `subscription_id` the server gave each, on this connection.
         var serverIds: [Int: String] = [:]
+        /// The subscriptions the server refused on this connection.
+        var refused: Set<Int> = []
     }
 
     init(
@@ -242,6 +250,7 @@ final class StreamRunner: Sendable {
         var attempt = 0
 
         while !stop.isRaised {
+            failure.update { $0 = nil }
             let outcome = await cycle()
 
             switch outcome {
@@ -266,12 +275,13 @@ final class StreamRunner: Sendable {
                     return
                 }
 
-                // Never sooner than `minReconnectDelay`, even after a clean close, a `Retry-After: 0` or a back-off set to 0: no tight loop.
-                let delay = max(options.minReconnectDelay, wait ?? backoff(attempt))
+                // What the server asked (`Retry-After`, a `goodbye`) can only make the wait longer than the back-off, and it is never sooner
+                // than `minReconnectDelay`, even after a clean close, a `Retry-After: 0` or a back-off set to 0: no tight loop.
+                let delay = max(options.minReconnectDelay, max(wait ?? 0, backoff(attempt)))
                 attempt += 1
 
                 do {
-                    try await queue.push(.reconnecting(StreamReconnect(attempt: attempt, delay: delay, cause: cause)))
+                    try await queue.push(.reconnecting(StreamReconnect(attempt: attempt, delay: delay, cause: cause, error: failure.value)))
                 } catch {
                     return
                 }
@@ -295,6 +305,8 @@ final class StreamRunner: Sendable {
     /// The longest a `Retry-After` is honored, so that an absurd value cannot park a stream for a day: an hour.
     private static let longestRetryAfter: TimeInterval = 3600
 
+    private static let shortestRenewWait: TimeInterval = 10
+
     private func backoff(_ attempt: Int) -> TimeInterval {
         min(options.maxBackoff, options.firstBackoff * pow(2, Double(min(attempt, 30)))) + options.random() * options.jitter
     }
@@ -312,6 +324,8 @@ final class StreamRunner: Sendable {
         } catch let error as TradersPostError {
             return sessionFailure(error)
         } catch {
+            failure.update { $0 = error }
+
             return .retry(cause: .session(String(describing: error)), wait: nil, upFor: 0)
         }
 
@@ -373,6 +387,12 @@ final class StreamRunner: Sendable {
     }
 
     private func sessionFailure(_ error: TradersPostError) -> Cycle {
+        failure.update { $0 = error }
+
+        if error.fromTokenProvider, connected.value {
+            return .retry(cause: .session(error.message), wait: nil, upFor: 0)
+        }
+
         switch error.kind {
         case .rateLimited, .server, .connection, .timeout:
             return .retry(cause: .session(error.message), wait: error.retryAfter.map { min($0, Self.longestRetryAfter) }, upFor: 0)
@@ -392,6 +412,7 @@ final class StreamRunner: Sendable {
             book.ready = false
             book.sent = [:]
             book.serverIds = [:]
+            book.refused = []
         }
         current.update { $0 = connection }
 
@@ -403,8 +424,13 @@ final class StreamRunner: Sendable {
                     return
                 }
 
-                if clock.now.timeIntervalSince(state.value.lastSeen) > options.silenceTimeout {
-                    state.update { $0.silent = true }
+                let silent = state.update { live -> Bool in
+                    live.silent = !live.delivering && clock.now.timeIntervalSince(live.lastSeen) > options.silenceTimeout
+
+                    return live.silent
+                }
+
+                if silent {
                     over.raise()
                     return
                 }
@@ -419,18 +445,33 @@ final class StreamRunner: Sendable {
             }
         }
 
-        let renewal = Task { [clock, options, sessions, endpoint] in
+        let renewal = Task { [self, clock, options, sessions, endpoint] in
             var number = 0
 
             for await expiresAt in renewals.stream {
-                let wait = expiresAt.timeIntervalSince(clock.now) - options.renewBefore
+                // `renewBefore` ahead of the end, but never sooner than half the time left or ten seconds from now: a session that
+                // lasts less than `renewBefore` must not be renewed in a loop, one session request after the other.
+                let left = expiresAt.timeIntervalSince(clock.now)
 
                 do {
-                    try await clock.sleep(for: max(0, wait))
+                    try await clock.sleep(for: max(left - options.renewBefore, left / 2, Self.shortestRenewWait))
                     number += 1
 
-                    // A failed renewal must not end the loop: the socket then ends with its session and the stream reconnects.
-                    let next = try await sessions()
+                    // A token provider that failed is asked again after the back-off. Any other failed renewal must not end the loop:
+                    // the socket then ends with its session and the stream reconnects.
+                    let next: StreamingSession
+                    var failures = 0
+
+                    while true {
+                        do {
+                            next = try await sessions()
+                            break
+                        } catch let error as TradersPostError where error.fromTokenProvider {
+                            try await clock.sleep(for: max(options.minReconnectDelay, backoff(failures)))
+                            failures += 1
+                        }
+                    }
+
                     let ticket = endpoint == .market ? next.endpoints.market?.ticket : next.endpoints.trading?.ticket
 
                     if let ticket {
@@ -467,6 +508,7 @@ final class StreamRunner: Sendable {
 
                 switch message {
                 case let .hello(value):
+                    connected.update { $0 = true }
                     unauthorized.update { $0 = 0 }
                     renewals.continuation.yield(value.expiresAt)
                     await subscribeAll(on: connection)
@@ -485,13 +527,20 @@ final class StreamRunner: Sendable {
                     break
                 }
 
-                if await deliver(.message(message)) == false {
+                let refusal = refusalOf(message)
+
+                if await deliver(.message(message), state: state) == false {
                     break readLoop
+                }
+
+                // Asked after the delivery, so that a subscribe the consumer has made by now counts.
+                if let refusal, book.update({ book in book.entries.allSatisfy { book.refused.contains($0.number) } }) {
+                    outcome = .fatal(refusal)
                 }
             case let .binary(data):
                 let raw = StreamMessageParser.unknown(type: nil, data: data, problem: "binary frame", decoder: decoder)
 
-                if await deliver(.message(raw)) == false {
+                if await deliver(.message(raw), state: state) == false {
                     break readLoop
                 }
             case let .closed(code, reason):
@@ -586,6 +635,25 @@ final class StreamRunner: Sendable {
         }
     }
 
+    /// The error that would end the stream for this message, when it refuses a `subscribe`: it is marked refused on this connection.
+    private func refusalOf(_ message: StreamMessage) -> TradersPostStreamError? {
+        guard case let .error(refused) = message, let id = refused.id, id.hasPrefix("s"), let number = Int(id.dropFirst()) else { return nil }
+
+        let subscribing = book.update { book -> Bool in
+            guard book.sent[number] != nil, book.serverIds[number] == nil else { return false }
+
+            return book.refused.insert(number).inserted
+        }
+
+        guard subscribing else { return nil }
+
+        return TradersPostStreamError(
+            kind: .subscriptionRefused,
+            message: "The server refused subscription \(number), and no other is left (\(refused.code): \(refused.message))",
+            subscription: StreamSubscriptionHandle(number: number)
+        )
+    }
+
     /// The server answered a `subscribe`: remember its id for `unsubscribe`, `modify` and `resync`, and catch up with what changed
     /// (or was removed) while the answer was on its way.
     private func follow(_ answer: StreamSubscribed, on connection: any StreamConnection) async {
@@ -620,7 +688,15 @@ final class StreamRunner: Sendable {
     }
 
     /// Hands an event to the consumer, waiting when it is behind. False when the stream was stopped.
-    private func deliver(_ event: StreamEvent) async -> Bool {
+    private func deliver(_ event: StreamEvent, state: Locked<Live>) async -> Bool {
+        state.update { $0.delivering = true }
+        defer {
+            state.update { live in
+                live.delivering = false
+                live.lastSeen = clock.now
+            }
+        }
+
         do {
             try await queue.push(event)
 
