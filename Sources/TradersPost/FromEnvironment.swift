@@ -15,6 +15,7 @@ extension TradersPostClient {
     /// - Throws: `TradersPostError` of kind `.configuration` for a variable that is not a URL, and for what the plain initializer throws.
     public static func fromEnvironment(
         token: String? = nil,
+        tokenProvider: TokenProvider? = nil,
         baseURL: URL? = nil,
         timeout: TimeInterval = 30,
         session: URLSession? = nil,
@@ -41,7 +42,8 @@ extension TradersPostClient {
         }
 
         return try TradersPostClient(
-            token: token ?? variable(tokenEnvironmentVariable),
+            token: tokenProvider == nil ? token ?? variable(tokenEnvironmentVariable) : token,
+            tokenProvider: tokenProvider,
             baseURL: base,
             timeout: timeout,
             session: session,

@@ -52,6 +52,10 @@ public struct Order: Sendable, ModelBuilder, Codable, Hashable {
     public var clientOrderId: String?
     /** simple (one order), bracket (the entry with a take profit and a stop loss), oto (the entry with one exit) or oco. */
     public var orderClass: OrderClass
+    /** The symbol of the instrument an option is on. Null for any other order. */
+    public var underlyingSymbol: String?
+    /** The strike price of an option. A decimal string. Null for any other order. */
+    public var strikePrice: String?
     /** call or put, for an option. Null otherwise. */
     public var optionType: OptionType?
     /** The expiration day of an option, as YYYY-MM-DD. Null for any other order. */
@@ -87,7 +91,7 @@ public struct Order: Sendable, ModelBuilder, Codable, Hashable {
     /** The exit legs of a bracket (take profit, stop loss) or multi-leg order. Empty for a leg and for an order without legs. */
     public var legs: [Order]
 
-    public init(id: String?, symbol: String, assetClass: AssetClass, side: OrderSide, instruction: OrderInstruction, type: OrderType, status: OrderStatus, quantity: String, filledQuantity: String, notional: String?, estimatedQuantity: String?, limitPrice: String?, stopPrice: String?, trailType: AmountOrPercent?, trailPrice: String?, trailPercent: String?, timeInForce: TimeInForce, goodUntilDate: Date?, extendedHours: Bool, clientOrderId: String?, orderClass: OrderClass, optionType: OptionType?, expirationDate: String?, averageFillPrice: String?, fees: String?, feeCurrency: String?, rejectReason: String?, parentOrderId: String?, replaces: String?, replacedBy: String?, createdAt: Date?, submittedAt: Date?, filledAt: Date?, expiredAt: Date?, canceledAt: Date?, failedAt: Date?, replacedAt: Date?, legs: [Order]) {
+    public init(id: String?, symbol: String, assetClass: AssetClass, side: OrderSide, instruction: OrderInstruction, type: OrderType, status: OrderStatus, quantity: String, filledQuantity: String, notional: String?, estimatedQuantity: String?, limitPrice: String?, stopPrice: String?, trailType: AmountOrPercent?, trailPrice: String?, trailPercent: String?, timeInForce: TimeInForce, goodUntilDate: Date?, extendedHours: Bool, clientOrderId: String?, orderClass: OrderClass, underlyingSymbol: String?, strikePrice: String?, optionType: OptionType?, expirationDate: String?, averageFillPrice: String?, fees: String?, feeCurrency: String?, rejectReason: String?, parentOrderId: String?, replaces: String?, replacedBy: String?, createdAt: Date?, submittedAt: Date?, filledAt: Date?, expiredAt: Date?, canceledAt: Date?, failedAt: Date?, replacedAt: Date?, legs: [Order]) {
         self.id = id
         self.symbol = symbol
         self.assetClass = assetClass
@@ -109,6 +113,8 @@ public struct Order: Sendable, ModelBuilder, Codable, Hashable {
         self.extendedHours = extendedHours
         self.clientOrderId = clientOrderId
         self.orderClass = orderClass
+        self.underlyingSymbol = underlyingSymbol
+        self.strikePrice = strikePrice
         self.optionType = optionType
         self.expirationDate = expirationDate
         self.averageFillPrice = averageFillPrice
@@ -150,6 +156,8 @@ public struct Order: Sendable, ModelBuilder, Codable, Hashable {
         case extendedHours = "extended_hours"
         case clientOrderId = "client_order_id"
         case orderClass = "order_class"
+        case underlyingSymbol = "underlying_symbol"
+        case strikePrice = "strike_price"
         case optionType = "option_type"
         case expirationDate = "expiration_date"
         case averageFillPrice = "average_fill_price"
@@ -194,6 +202,8 @@ public struct Order: Sendable, ModelBuilder, Codable, Hashable {
         try container.encode(extendedHours, forKey: .extendedHours)
         try container.encode(clientOrderId, forKey: .clientOrderId)
         try container.encode(orderClass, forKey: .orderClass)
+        try container.encode(underlyingSymbol, forKey: .underlyingSymbol)
+        try container.encode(strikePrice, forKey: .strikePrice)
         try container.encode(optionType, forKey: .optionType)
         try container.encode(expirationDate, forKey: .expirationDate)
         try container.encode(averageFillPrice, forKey: .averageFillPrice)

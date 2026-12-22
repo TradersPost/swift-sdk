@@ -21,6 +21,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/vapor/websocket-kit.git", from: "2.16.2"),
         .package(url: "https://github.com/apple/swift-nio-ssl.git", from: "2.25.0"),
+        // The SHA-256 of the OAuth code challenge where CryptoKit is not part of the platform.
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "3.0.0"),
         // Only the tests: the in-process WebSocket gateway of the streaming tests.
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.65.0"),
     ],
@@ -30,6 +32,7 @@ let package = Package(
             dependencies: [
                 .product(name: "WebSocketKit", package: "websocket-kit", condition: .when(platforms: [.linux])),
                 .product(name: "NIOSSL", package: "swift-nio-ssl", condition: .when(platforms: [.linux])),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows, .android])),
             ],
             path: "Sources/TradersPost"
         ),
@@ -46,10 +49,11 @@ let package = Package(
             ],
             path: "Tests/ContractTests",
             // The real gateway frames every SDK is tested against: the same file in each, from contract/real-frames.json (bin/dev sdk:frames).
-            resources: [.copy("real-frames.json")]
+            // The vectors of the OAuth helpers (PKCE pair, scopes, redirects), from contract/oauth-vectors.json.
+            resources: [.copy("real-frames.json"), .copy("oauth-vectors.json")]
         ),
         // The runnable examples: the README quick start, a dry run, another environment and the two streams. CI compiles them and never runs
-        // them: swift build --target QuickstartExample --target DryRunOrderExample --target AnotherEnvironmentExample --target StreamOrdersExample --target StreamQuotesExample
+        // them: swift build --target QuickstartExample --target DryRunOrderExample --target AnotherEnvironmentExample --target StreamOrdersExample --target StreamQuotesExample --target OAuthSignInExample
         .executableTarget(
             name: "QuickstartExample",
             dependencies: ["TradersPost"],
@@ -74,6 +78,11 @@ let package = Package(
             name: "StreamQuotesExample",
             dependencies: ["TradersPost"],
             path: "Examples/StreamQuotes"
+        ),
+        .executableTarget(
+            name: "OAuthSignInExample",
+            dependencies: ["TradersPost"],
+            path: "Examples/OAuthSignIn"
         ),
     ],
     swiftLanguageModes: [.v6]

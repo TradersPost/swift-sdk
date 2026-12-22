@@ -144,7 +144,7 @@ public enum StreamSnapshotReason: LenientStringEnum {
 // MARK: shared pieces
 
 /// A connection account as a stream message names it.
-public struct StreamAccountRef: Sendable, Hashable, Decodable {
+public struct StreamAccountRef: Sendable, Hashable, Codable {
     public let connectionAccountId: String
     public let mode: TradingMode
     public let brokerSlug: String
@@ -159,7 +159,7 @@ public struct StreamAccountRef: Sendable, Hashable, Decodable {
 }
 
 /// An account of `hello`: the channels it carries on this endpoint.
-public struct StreamHelloAccount: Sendable, Hashable, Decodable {
+public struct StreamHelloAccount: Sendable, Hashable, Codable {
     public let connectionAccountId: String
     public let mode: TradingMode
     public let brokerSlug: String
@@ -176,12 +176,12 @@ public struct StreamHelloAccount: Sendable, Hashable, Decodable {
 }
 
 /// A market data feed of TradersPost (`massive`, `traderspost`) a socket may take quotes from.
-public struct StreamHelloSource: Sendable, Hashable, Decodable {
+public struct StreamHelloSource: Sendable, Hashable, Codable {
     public let source: String
     public let channels: [StreamChannel]
 }
 
-public struct StreamHelloLimits: Sendable, Hashable, Decodable {
+public struct StreamHelloLimits: Sendable, Hashable, Codable {
     public let maxSubscriptions: Int
     public let maxSymbols: Int
     public let maxMessageBytes: Int
@@ -196,7 +196,7 @@ public struct StreamHelloLimits: Sendable, Hashable, Decodable {
 // MARK: messages
 
 /// The first message of every connection.
-public struct StreamHello: Sendable, Hashable, Decodable {
+public struct StreamHello: Sendable, Hashable, Codable {
     public let ts: Date
     public let sessionId: String
     /// When the session of this connection ends unless it is renewed (the client renews it before).
@@ -227,13 +227,13 @@ public struct StreamHello: Sendable, Hashable, Decodable {
 }
 
 /// A symbol a `subscribe` did not take.
-public struct StreamRejectedSymbol: Sendable, Hashable, Decodable {
+public struct StreamRejectedSymbol: Sendable, Hashable, Codable {
     public let symbol: String
     public let code: String
 }
 
 /// The answer to a `subscribe`: keep `subscriptionId` to change or stop the subscription.
-public struct StreamSubscribed: Sendable, Hashable, Decodable {
+public struct StreamSubscribed: Sendable, Hashable, Codable {
     public let ts: Date
     public let id: String
     public let subscriptionId: String
@@ -259,7 +259,7 @@ public struct StreamSubscribed: Sendable, Hashable, Decodable {
     }
 }
 
-public struct StreamUnsubscribed: Sendable, Hashable, Decodable {
+public struct StreamUnsubscribed: Sendable, Hashable, Codable {
     public let ts: Date
     /// The id of the `unsubscribe` that asked for it, absent when the server ended the subscription (no account left).
     public let id: String?
@@ -271,7 +271,7 @@ public struct StreamUnsubscribed: Sendable, Hashable, Decodable {
     }
 }
 
-public struct StreamModified: Sendable, Hashable, Decodable {
+public struct StreamModified: Sendable, Hashable, Codable {
     public let ts: Date
     public let id: String
     public let subscriptionId: String
@@ -293,7 +293,7 @@ public struct StreamModified: Sendable, Hashable, Decodable {
 }
 
 /// The answer to a renewal: the session now ends at `expiresAt`.
-public struct StreamReauthorized: Sendable, Hashable, Decodable {
+public struct StreamReauthorized: Sendable, Hashable, Codable {
     public let ts: Date
     public let id: String?
     public let expiresAt: Date
@@ -304,14 +304,14 @@ public struct StreamReauthorized: Sendable, Hashable, Decodable {
     }
 }
 
-public struct StreamPong: Sendable, Hashable, Decodable {
+public struct StreamPong: Sendable, Hashable, Codable {
     public let ts: Date?
     public let id: String?
 }
 
 /// An `error` message of the stream: a command was refused and the socket stays open.
-public struct StreamErrorMessage: Sendable, Hashable, Decodable {
-    public struct Detail: Sendable, Hashable, Decodable {
+public struct StreamErrorMessage: Sendable, Hashable, Codable {
+    public struct Detail: Sendable, Hashable, Codable {
         public let field: String
         public let message: String
     }
@@ -336,7 +336,7 @@ public struct StreamErrorMessage: Sendable, Hashable, Decodable {
 }
 
 /// The server is about to close the connection. The client already waits `reconnectAfterMs` (and some jitter) before it connects again.
-public struct StreamGoodbye: Sendable, Hashable, Decodable {
+public struct StreamGoodbye: Sendable, Hashable, Codable {
     public let ts: Date?
     public let reason: String
     public let reconnectAfterMs: Int?
@@ -348,8 +348,8 @@ public struct StreamGoodbye: Sendable, Hashable, Decodable {
 }
 
 /// The accounts the credential may stream changed.
-public struct StreamAccessChanged: Sendable, Hashable, Decodable {
-    public struct Removed: Sendable, Hashable, Decodable {
+public struct StreamAccessChanged: Sendable, Hashable, Codable {
+    public struct Removed: Sendable, Hashable, Codable {
         public let connectionAccountId: String
         public let mode: TradingMode
         public let reason: String
@@ -373,7 +373,7 @@ public struct StreamAccessChanged: Sendable, Hashable, Decodable {
 }
 
 /// Where a quote came from: one of your accounts, or a market data feed of TradersPost.
-public struct StreamQuoteSource: Sendable, Hashable, Decodable {
+public struct StreamQuoteSource: Sendable, Hashable, Codable {
     public let connectionAccountId: String?
     public let mode: TradingMode?
     public let brokerSlug: String?
@@ -391,7 +391,7 @@ public struct StreamQuoteSource: Sendable, Hashable, Decodable {
 }
 
 /// The latest quote of a symbol (quotes are conflated). Prices are strings, as in REST.
-public struct StreamQuote: Sendable, Hashable, Decodable {
+public struct StreamQuote: Sendable, Hashable, Codable {
     public let ts: Date
     public let subscriptions: [String]
     public let source: StreamQuoteSource
@@ -403,7 +403,7 @@ public struct StreamQuote: Sendable, Hashable, Decodable {
     }
 }
 
-public struct StreamFill: Sendable, Hashable, Decodable {
+public struct StreamFill: Sendable, Hashable, Codable {
     public let executionId: String?
     public let quantity: String
     public let price: String
@@ -415,7 +415,7 @@ public struct StreamFill: Sendable, Hashable, Decodable {
 }
 
 /// The complete order after a change, in the shape REST uses.
-public struct StreamOrderUpdate: Sendable, Hashable, Decodable {
+public struct StreamOrderUpdate: Sendable, Hashable, Codable {
     public let ts: Date
     public let subscriptions: [String]
     public let account: StreamAccountRef
@@ -431,6 +431,17 @@ public struct StreamOrderUpdate: Sendable, Hashable, Decodable {
         case order = "data"
     }
 
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(ts, forKey: .ts)
+        try c.encode(subscriptions, forKey: .subscriptions)
+        try account.encode(to: encoder)
+        try c.encode(seq, forKey: .seq)
+        try c.encode(event, forKey: .event)
+        try c.encode(order, forKey: .order)
+        try c.encodeIfPresent(fill, forKey: .fill)
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ts = try c.decode(Date.self, forKey: .ts)
@@ -444,7 +455,7 @@ public struct StreamOrderUpdate: Sendable, Hashable, Decodable {
 }
 
 /// What changed in a position.
-public struct StreamPositionChange: Sendable, Hashable, Decodable {
+public struct StreamPositionChange: Sendable, Hashable, Codable {
     public let symbol: String
     public let assetClass: String?
     public let side: PositionSide
@@ -460,7 +471,7 @@ public struct StreamPositionChange: Sendable, Hashable, Decodable {
     }
 }
 
-public struct StreamPositionUpdate: Sendable, Hashable, Decodable {
+public struct StreamPositionUpdate: Sendable, Hashable, Codable {
     public let ts: Date
     public let subscriptions: [String]
     public let account: StreamAccountRef
@@ -470,6 +481,15 @@ public struct StreamPositionUpdate: Sendable, Hashable, Decodable {
     enum CodingKeys: String, CodingKey {
         case ts, subscriptions, seq
         case change = "data"
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(ts, forKey: .ts)
+        try c.encode(subscriptions, forKey: .subscriptions)
+        try account.encode(to: encoder)
+        try c.encode(seq, forKey: .seq)
+        try c.encode(change, forKey: .change)
     }
 
     public init(from decoder: Decoder) throws {
@@ -484,7 +504,7 @@ public struct StreamPositionUpdate: Sendable, Hashable, Decodable {
 
 /// The full state of the orders or the positions of one account. A large state is cut into `parts` chunks sharing one `seq`: it is
 /// whole when all `parts` have arrived. Replace what you hold with it.
-public struct StreamSnapshot: Sendable, Hashable, Decodable {
+public struct StreamSnapshot: Sendable, Hashable, Codable {
     public enum Items: Sendable, Hashable {
         case orders([Order])
         case positions([Position])
@@ -509,6 +529,24 @@ public struct StreamSnapshot: Sendable, Hashable, Decodable {
         case data
     }
 
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(ts, forKey: .ts)
+        try c.encode(subscriptionId, forKey: .subscriptionId)
+        try account.encode(to: encoder)
+        try c.encode(stream, forKey: .stream)
+        try c.encode(seq, forKey: .seq)
+        try c.encode(asOf, forKey: .asOf)
+        try c.encode(reason, forKey: .reason)
+        try c.encode(part, forKey: .part)
+        try c.encode(parts, forKey: .parts)
+
+        switch items {
+        case let .orders(orders): try c.encode(orders, forKey: .data)
+        case let .positions(positions): try c.encode(positions, forKey: .data)
+        }
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ts = try c.decode(Date.self, forKey: .ts)
@@ -530,7 +568,7 @@ public struct StreamSnapshot: Sendable, Hashable, Decodable {
 }
 
 /// One broker's connection (or one of TradersPost's feeds) is down, reconnecting or back. A failing broker never closes your socket.
-public struct StreamStatus: Sendable, Hashable, Decodable {
+public struct StreamStatus: Sendable, Hashable, Codable {
     public let ts: Date
     /// The account, for an `account.status`; nil for a `source.status`.
     public let account: StreamAccountRef?
@@ -544,6 +582,17 @@ public struct StreamStatus: Sendable, Hashable, Decodable {
     enum CodingKeys: String, CodingKey {
         case ts, source, channel, state, reason, since
         case connectionAccountId = "connection_account_id"
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(ts, forKey: .ts)
+        try account?.encode(to: encoder)
+        try c.encodeIfPresent(source, forKey: .source)
+        try c.encode(channel, forKey: .channel)
+        try c.encode(state, forKey: .state)
+        try c.encodeIfPresent(reason, forKey: .reason)
+        try c.encodeIfPresent(since, forKey: .since)
     }
 
     public init(from decoder: Decoder) throws {
@@ -560,7 +609,7 @@ public struct StreamStatus: Sendable, Hashable, Decodable {
 
 /// A message this version does not know, or one it knows but could not read: the type and the JSON as it came. A stream never fails
 /// on one.
-public struct StreamUnknownMessage: Sendable, Hashable {
+public struct StreamUnknownMessage: Sendable, Hashable, Encodable {
     public let type: String?
     public let raw: JSONValue
     /// Why it could not be read, when its type is known.
@@ -585,6 +634,41 @@ public enum StreamMessage: Sendable {
     case accountStatus(StreamStatus)
     case sourceStatus(StreamStatus)
     case unknown(StreamUnknownMessage)
+}
+
+extension StreamMessage: Encodable {
+    private enum TypeKey: String, CodingKey { case type }
+
+    /// The message as the gateway writes it: its `type` and its members (an unknown one is its JSON as it came). Dates follow the
+    /// encoder's `dateEncodingStrategy`; `.iso8601` is what `decode(_:)` reads.
+    public func encode(to encoder: Encoder) throws {
+        if case let .unknown(message) = self {
+            return try message.raw.encode(to: encoder)
+        }
+
+        let (type, payload): (String, any Encodable) = switch self {
+        case let .hello(value): ("hello", value)
+        case let .subscribed(value): ("subscribed", value)
+        case let .unsubscribed(value): ("unsubscribed", value)
+        case let .modified(value): ("modified", value)
+        case let .reauthorized(value): ("reauthorized", value)
+        case let .pong(value): ("pong", value)
+        case let .error(value): ("error", value)
+        case let .goodbye(value): ("goodbye", value)
+        case let .accessChanged(value): ("access.changed", value)
+        case let .quote(value): ("quote", value)
+        case let .order(value): ("order", value)
+        case let .position(value): ("position", value)
+        case let .snapshot(value): ("snapshot", value)
+        case let .accountStatus(value): ("account.status", value)
+        case let .sourceStatus(value): ("source.status", value)
+        case let .unknown(value): ("unknown", value)
+        }
+
+        var container = encoder.container(keyedBy: TypeKey.self)
+        try container.encode(type, forKey: .type)
+        try payload.encode(to: encoder)
+    }
 }
 
 extension StreamMessage {

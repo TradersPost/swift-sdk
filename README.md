@@ -8,14 +8,14 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | Swift Package Manager (product and module `TradersPost`) |
 | Requires | Swift 6.0 or newer (tools 6.0); macOS 12, iOS 15, tvOS 15, watchOS 8 or newer, or Linux. Built and tested with Swift 6.0 and 6.1 on Linux, and on macOS. |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.3.1 is published to the Swift Package Index. |
+| Status | **Preview.** Version 0.4.0 is published to the Swift Package Index. |
 
 ## Install
 
 Add the repository as a Swift Package Manager dependency:
 
 ```swift
-.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.3.1")
+.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.4.0")
 ```
 
 Then add the one library product to your target: `.product(name: "TradersPost", package: "traderspost-swift-sdk")`, and `import TradersPost`. It is the only product: Linux streaming needs nothing more.
@@ -51,6 +51,175 @@ and no call ever sends an empty bearer.
 development or staging host, or the token goes to production. The only environment variable the client reads for its
 settings is `TRADERSPOST_TOKEN`: no variable changes the address, so a stray one cannot send your token to another server.
 A token without `write:trading:live` cannot place a live order whatever the address.
+
+## Sign in with OAuth
+
+An app that acts for other people asks each person to approve it instead of asking for their tokens: the OAuth 2.1 authorization code
+flow with PKCE (`S256`), which the API supports with refresh tokens and apps that register themselves. The result is an OAuth access
+token for [Authentication](#authentication): the account of the person who approved, and the scopes they approved.
+`OAuth` has one call for each step and needs neither a token nor a client. It sends nothing for the steps that need no server.
+
+1. **Make the helpers** with your app: `try OAuth(OAuthConfig(clientID: clientID))`. An app is a client id you registered (`try await oauth.register(name:redirectURIs:)`), or the
+   `https` address of a file it hosts (`ClientMetadataDocument` writes it). A server other than production says where its sign-in
+   page is: read it with `try await oauth.discover()` and give it to the helpers with `config.withMetadata(metadata)`. Reading it checks that
+   the server's `issuer` is exactly the address you asked, character for character. The helpers use `https` for every address; plain
+   `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`.
+2. **Build the authorization request** with `try oauth.newAuthorizationRequest(redirectURI:scopes:)`: the address to send the person to, the redirect address you
+   registered, and the scopes you ask for (`Scope` and `Scope.defaults`; leave them out and the request names none, which the API reads as the
+   two read scopes only; the helpers' default set, which you pass yourself, is read, configuration, paper trading and the two streams,
+   never live trading). It returns `url`, `state` and `codeVerifier`. Keep the state and the
+   code verifier on your server, in the person's session, **never in the address or the browser**.
+3. **Send the person to the address.** They sign in to TradersPost and approve or refuse.
+4. **Read the redirect** with `try OAuth.parseCallback(callbackURL, state: state, issuer: issuer)`: it gives the code only when the state is the one you kept and the answer
+   comes from the authorization server you asked (the `iss` of RFC 9207). A redirect that repeats `state`, `iss` or `code` is refused.
+   When the person said no, or anything is wrong, it raises `OAuthError`, and the code is not used.
+5. **Trade the code for tokens** with `try await oauth.exchange(code:redirectURI:codeVerifier:)` and the code verifier. A code works once: using it twice is an
+   `invalid_grant` that also revokes the tokens it gave. If the call ends in a connection or timeout error, the server may already have
+   spent the code: start the sign-in again rather than send it twice.
+6. **Use the access token** as the token of the client, where you would pass a personal API token ([Authentication](#authentication)).
+7. **Renew it** with `try await oauth.refresh(refreshToken:)` before it ends (`tokens.isExpired(margin:)` (the margin is in seconds) says when). The refresh token changes at each renewal:
+   **store the new one**, and keep the tokens like passwords. A renewal may ask for fewer scopes than the approval gave, never more.
+   After a connection or timeout error the old refresh token may already be spent, and sending a spent one again revokes the whole
+   grant: if the renewal fails that way, sign the person in again instead of retrying with it.
+   A program that renews by itself (a token provider) therefore forgets the refresh token before it sends it, and keeps the new tokens in
+   memory before it stores them, so a failure of either step never sends a spent token.
+
+The tokens come back as `TokenSet`. The SDK does not store them, does not renew them by itself and does not listen for the
+redirect: your app does, in the way its kind of app does it (a web page, a command line tool on a loopback address, a private-use
+address scheme on a phone). Printing a `TokenSet` or turning it into JSON (`json_encode`, `JSON.stringify`) leaves the
+tokens out on purpose, so store the access token, the refresh token, the expiry and the scopes yourself
+(in an encrypted store, like a password) and rebuild the `TokenSet` from them with `TokenSet(accessToken: accessToken, refreshToken: refreshToken, scopes: scopes, expiresAt: expiresAt)`.
+
+**A server-side app with a secret** (a confidential app) passes it to the helpers (`OAuthConfig(clientID: clientID, clientSecret: secret)`, and `clientAuth: .clientSecretBasic` for HTTP Basic), which send it in the body of the
+token request, or as HTTP Basic when you choose that: never both. Keep the secret out of source control, as for a token. A public app (a program people
+install, a single-page app) has no secret and relies on PKCE.
+
+**Errors.** Every refusal of an OAuth endpoint is `OAuthError`, and it is not an error of a call of the API. It carries
+`code`, `description`, `status`, `retryAfter` and `challenge`: `invalid_grant` (a code or refresh token that is used, expired or revoked: sign the person in again),
+`invalid_client` (a wrong secret), `invalid_scope`, `invalid_target`, and `temporarily_unavailable` with the wait it asks for when the
+token endpoint's limit of 30 requests a minute for each app and address is passed. A server that cannot be reached is the connection or
+timeout error of the SDK, as for any call. The helpers never follow a redirect, because a token request carries a secret: an answer that is
+a redirect is a `bad_response`. If you give the helpers your own HTTP client, it must not follow redirects either.
+
+```swift
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import TradersPost
+
+// The sign-in of a web app that acts for other people. Everything here is fake and nothing leaves the process: a URLProtocol stub
+// stands in for the API. In your app, leave `session:` out and use the client id you registered.
+final class FakeAPI: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let body = #"{"access_token":"fake-access","token_type":"Bearer","expires_in":3600,"refresh_token":"fake-refresh","scope":"read:account read:trading"}"#
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+let configuration = URLSessionConfiguration.ephemeral
+configuration.protocolClasses = [FakeAPI.self]
+
+do {
+    // 1. Make the helpers for your app. A secret makes it a confidential app (`clientSecret:`); a public app leaves it out.
+    let oauth = try OAuth(OAuthConfig(clientID: "fake-client-id", session: URLSession(configuration: configuration)))
+
+    // 2. Build the authorization request: keep `state` and `codeVerifier` in the person's session on your server, never in the address.
+    let redirectURI = "https://app.example.test/callback"
+    let request = try oauth.newAuthorizationRequest(redirectURI: redirectURI, scopes: Scope.defaults)
+
+    // 3. The person approves and is sent back to your redirect address. Here the redirect is made up, with the issuer of the server.
+    print("Send the person to", request.url.host ?? "")
+    let issuer = "https://api.example.test"
+    let callback = "\(redirectURI)?code=fake-code&state=\(request.state)&iss=https%3A%2F%2Fapi.example.test"
+
+    // 4. Read the redirect: it gives the code only when the state and the issuer are the expected ones.
+    let code = try OAuth.parseCallback(callback, state: request.state, issuer: issuer)
+
+    // 5. Trade the code for tokens (it works once).
+    var tokens = try await oauth.exchange(code: code, redirectURI: redirectURI, codeVerifier: request.codeVerifier)
+
+    // 6. Use the access token as the token of the client: `TradersPostClient(token: tokens.accessToken)`. Print the scopes, never a token.
+    print("Signed in with", tokens.scopes.map(\.rawValue).joined(separator: " "))
+
+    // 7. Renew it when it is (nearly) expired. The margin here is 2 hours, so the fake token of 1 hour takes the refresh path; use a
+    // minute or so in your app. The refresh token rotates: store the new one.
+    if tokens.isExpired(margin: 7200) {
+        tokens = try await oauth.refresh(refreshToken: tokens.refreshToken)
+        print("Renewed, valid until", tokens.expiresAt.map { "\($0)" } ?? "never")
+    }
+} catch let error as OAuthError {
+    // The server refused (`invalid_grant`, `access_denied`, ...), or the redirect was not the answer to this request.
+    print("OAuth refused:", error.code, "HTTP", error.status)
+} catch let error as TradersPostError {
+    // The server could not be reached (`connection`, `timeout`), or an argument was wrong.
+    print("Request failed:", error.kind)
+}
+```
+
+[`Examples/OAuthSignIn/main.swift`](Examples/OAuthSignIn/main.swift) is compiled by CI.
+
+**On Linux, two limits of Foundation matter here.** A `URLSession` you pass as `session:` follows redirects as you configured it, because Foundation on Linux ignores a delegate set for one task: a redirect on a token request would send the secret on. Leave `session:` out, or give a session whose own delegate refuses redirects. Without `session:` the helpers use a session that never follows one, on every platform. And a wrong secret sent as HTTP Basic (`.clientSecretBasic`) answers `invalid_client` with status 401 and the `WWW-Authenticate` header in `challenge`, but with a generic `description`, since Foundation on Linux does not hand over the body of that answer. Apple platforms, and `.clientSecretPost`, give the server's own text.
+
+**A token that changes while the program runs.** `tokenProvider:` takes the place of `token:`: the client asks your closure before every
+request and before every streaming session, keeps no value and refreshes nothing. Keep the `TokenSet`, refresh it when it `isExpired` and
+return `accessToken`. A refresh token works once, and sending a spent one revokes the grant: do one refresh at a time (an actor with one
+task for it), forget the refresh token before you send it (a refresh that fails may have spent it, so the person signs in again), and keep
+the new tokens in memory before you store them (a store that fails leaves the program with the good ones).
+
+```swift
+actor Tokens {
+    private let oauth: OAuth
+    private var tokens: TokenSet
+    private var unsent: String? // the refresh token that was never sent
+    private let save: @Sendable (TokenSet) throws -> Void
+    private var refreshing: Task<TokenSet, any Error>?
+
+    struct SignInAgain: Error {}
+
+    init(oauth: OAuth, tokens: TokenSet, save: @escaping @Sendable (TokenSet) throws -> Void) {
+        (self.oauth, self.tokens, self.save, self.unsent) = (oauth, tokens, save, tokens.refreshToken)
+    }
+
+    func accessToken() async throws -> String {
+        if let refreshing { return try await refreshing.value.accessToken }
+        guard tokens.isExpired(margin: 60) else { return tokens.accessToken }
+        guard let spent = unsent else { throw SignInAgain() }
+        unsent = nil // never sent twice
+
+        let task = Task { [oauth] in try await oauth.refresh(refreshToken: spent) }
+        refreshing = task
+        defer { refreshing = nil }
+        tokens = try await task.value // in memory first
+        unsent = tokens.refreshToken
+
+        do {
+            try save(tokens) // your storage
+        } catch {
+            print("The new tokens are not stored: \(error)")
+        }
+
+        return tokens.accessToken
+    }
+}
+
+let store = Tokens(oauth: oauth, tokens: tokens, save: save)
+let client = try TradersPostClient(tokenProvider: { try await store.accessToken() })
+```
+
+A provider that throws or returns an empty token fails the call with a `.configuration` error before anything is sent, with its error as
+`underlying`, so a write is never of unknown outcome because of it. A stream that has never connected ends with that error; once it has
+connected, a reconnect or a renewal asks the provider again after its back-off.
+
+**A private certificate authority.** `OAuthConfig(trustedCertificates:)` takes the same `TrustedCertificates` as the client (Apple
+platforms; on Linux add the CA to the system store): `OAuthConfig(baseURL: url, clientID: id, trustedCertificates: ca)`.
 
 ## Quick start
 
@@ -105,11 +274,25 @@ let order = CreateOrderInput(symbol: "AAPL", side: .buy, orderType: .limit)
     .with(\.limitPrice, "190.25")
 ```
 
+**Clearing a setting.** A nullable optional field of a request is a `NullEncodable`: `.encodeNothing` (the default) leaves it out, `.encodeNull` sends `null`, which clears it, and `.encodeValue(x)` sets it. A literal (`"1000"`, `10`, `true`, `["AAPL"]`) is a value, so only a variable or an enum case needs `.encodeValue`; `with(_:_:)` takes either without it.
+
+```swift
+let changes = UpdateStrategyInput(
+    quantityCalculationMethod: .encodeValue(.amountPerPosition),
+    amountPerPosition: "1000",
+    quantity: .encodeNull // "quantity": null
+)
+_ = try await client.strategies.update(id: id, body: changes)
+```
+
+The fields of an order (`CreateOrderInput`, `ModifyOrderInput`) stay plain optionals: an order has nothing to clear.
+
 ## Configuration
 
 ```swift
 let client = try TradersPostClient(
     token: "...",                          // default: the TRADERSPOST_TOKEN environment variable
+    tokenProvider: nil,                    // instead of token: a closure that answers the token to send now
     baseURL: nil,                          // default: https://api.traderspost.io
     timeout: 30,                           // seconds a request may wait for the API
     session: nil,                          // your own URLSession (proxy, pinning, tests)
@@ -122,6 +305,7 @@ let client = try TradersPostClient(
 
 | Option | Default | |
 |---|---|---|
+| `tokenProvider` | none | In place of `token`, never with it: asked for the access token before every request and every streaming session. |
 | `baseURL` | `https://api.traderspost.io` | Point the client at a local or staging API with this option. |
 | `timeout` | `30` | Seconds a request may go without the API answering, for the headers and for the body: a body that stalls after the headers is cut and throws a `.timeout` error (`isTimeout`). |
 | `session` | its own `URLSession` | A session you pass is yours to configure and invalidate; the client invalidates the one it made when it is released. |
@@ -176,7 +360,7 @@ print(try await fromEnvironment.account.get().name)
 
 ### A private CA
 
-Pass `trustedCertificates: try TrustedCertificates(contentsOf: url)` (PEM or DER). It is added to the system's roots, never instead of them, and the host name is still checked. Requests: Apple platforms only (Foundation on Linux has no hook for a trust anchor, so the client throws a `.configuration` error there: add the CA to the system store). Streams: Apple platforms with the default transport, and on Linux with the default `NIOStreamTransport`; the test suite runs a TLS gateway signed by a throwaway CA to prove it.
+Pass `trustedCertificates: try TrustedCertificates(contentsOf: url)` (PEM or DER), to `TradersPostClient` and to `OAuthConfig` for the [OAuth helpers](#sign-in-with-oauth). It is added to the system's roots, never instead of them, and the host name is still checked. Requests: Apple platforms only (Foundation on Linux has no hook for a trust anchor, so the client throws a `.configuration` error there: add the CA to the system store). Streams: Apple platforms with the default transport, and on Linux with the default `NIOStreamTransport`; the test suite runs a TLS gateway signed by a throwaway CA to prove it.
 
 ## Pagination
 
@@ -200,7 +384,7 @@ Every operation takes a `RequestOptions` as its last argument, after its own arg
 | `idempotencyKey` | A write only: the key this call is sent with, instead of the random one. A read or a preview given one is an invalid-argument error, since a key means nothing there. The `idempotencyKey:` argument wins when both are given. The error is a `TradersPostError` of kind `.invalidArgument`. |
 | `headers` | Extra request headers for this call (a trace id). `Authorization`, `Content-Type`, `Accept`, `User-Agent` and `Idempotency-Key` are the SDK's (add to the User-Agent with the client's own option): naming one is an invalid-argument error, and nothing is sent. The error is a `TradersPostError` of kind `.invalidArgument`. |
 | `onResponse` | A callback that receives the status, the headers and the request id of the final answer, an error answer included. |
-| Cancelling: cancelling the task | The call then throws `CancellationError`. |
+| Cancelling: cancelling the task | A read then throws `CancellationError`; a write that may have been sent throws a `TradersPostError` with `outcomeUnknown` (see below). |
 
 ```swift
 let order = try await client.orders.create(
@@ -310,9 +494,9 @@ What an error holds (the status, the headers, the body and the problem only when
 | `retryable` | advice: whether sending the same call again is safe (below) |
 | `outcomeUnknown` | whether a write may have been applied (below) |
 
-`underlying` is the failure underneath (a `URLError` for a connection or timeout error). The scopes a 403 lists are in `error.problem?.requiredScopes`. When an answer cannot be read, the kind is `.decoding`, the message names where (`data[2].side: ...`) and `underlying` is the `DecodingError`. Cancelling the task throws `CancellationError`, not a `TradersPostError`.
+`underlying` is the failure underneath (a `URLError` for a connection or timeout error). The scopes a 403 lists are in `error.problem?.requiredScopes`. When an answer cannot be read, the kind is `.decoding`, the message names where (`data[2].side: ...`) and `underlying` is the `DecodingError`. An answer to a write that cannot be read has `outcomeUnknown` true. Cancelling the task of a read, or of a write that was not sent yet, throws `CancellationError`. Cancelling a write that may have been sent throws a `TradersPostError` (kind `.connection`, `underlying` a `CancellationError`) with its `idempotencyKey` and `outcomeUnknown` true.
 
-`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
+`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer: a problem body that says `outcome_unknown: true` marks a write so on any status, a `4xx` included, as is a write answered `409` `idempotency_in_progress`, and a read and a preview never are; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
 
 ## Retries and idempotency
 
@@ -352,13 +536,21 @@ is safe:
 - It is false for a write after a bare `502`, `503` or `504`, a timeout, a lost connection or a body that stalled (it may have been applied: read the
   state, then decide), and for every other `4xx`.
 
-`error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body
-after the request was sent, a `408`, a bare `502`, `503` or `504` (a `503` without `Retry-After`, or one that says `outcome_unknown` or
-`Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`)
-and a `408` leave the outcome unknown, whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for
-a read, for a `429`, for a `4xx` other than `408`, or for a failure before the request was sent, and never together with the advice to retry. A preview (a dry run) applies nothing, so its outcome is never unknown.  **When the
+`error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer. A problem body that says
+`outcome_unknown: true` marks a write unknown on **any** status, a `422` included. It is also true for a write after a timeout, a lost connection or a
+stalled body once the request was sent, a success answer that cannot be read, a `408`, or a bare `502`, `503` or `504` (a `503` without `Retry-After`,
+or one that says `Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write
+that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`) and a `408` leave the outcome unknown,
+whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for a read or a preview (a dry run
+changes nothing), whatever the answer says, nor for a failure before the request was sent, nor for a `429` or another `4xx` whose body does not say it
+(one exception, below), and never together with the advice to retry. **When the
 outcome is unknown the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.**
-A `409` `idempotency_in_progress` on that repeat means the first call is not settled yet: read the state, or ask again later with the same key.
+
+The exception is a write answered `409` `idempotency_in_progress`: its outcome is unknown too, because the answer does not say whether the first
+call was applied. It comes when a key is used again while the first call is still running (also when the HTTP library underneath sent the same request
+a second time over a connection that had died), or when the key was kept by a call that may have been applied. With `Retry-After` the first call is
+still running: wait that long and send the same request with the same key. Without `Retry-After` the same key is not run again: read the state, and
+only if the change did not happen send it with a new key.
 
 Pass your own `idempotencyKey:` when you may call from more than one place. A preview (a dry run) changes nothing and is sent without an `Idempotency-Key`.
 
@@ -423,6 +615,9 @@ do {
         switch event {
         case let .message(.quote(quote)):
             print(quote.quote.symbol, quote.quote.bid ?? "-", quote.quote.ask ?? "-")
+        case let .message(.error(refused)):
+            // A command was refused; the stream ends by itself only when no subscription is left.
+            print("refused:", refused.code, refused.message)
         case let .message(.unknown(message)):
             print("a message this version does not know:", message.type ?? "?")
         case let .reconnecting(reconnect):
@@ -461,6 +656,9 @@ do {
             print(update.event, update.order.symbol, update.order.status, update.order.filledQuantity)
         case let .message(.position(update)):
             print("position", update.change.symbol, update.change.quantity)
+        case let .message(.error(refused)):
+            // A command was refused; the stream ends by itself only when no subscription is left.
+            print("refused:", refused.code, refused.message)
         case let .reconnecting(reconnect):
             // The stream reconnects by itself and sends a new snapshot: replace what you hold.
             print("reconnecting in", reconnect.delay, "seconds")
@@ -535,7 +733,7 @@ positions: replace what you hold with a snapshot, do not merge it (a large state
 snapshots: the next quote replaces the last. Each order and position event carries a `seq` that rises by one for each account and stream,
 so a `seq` that skips means you missed something: ask for new snapshots.
 
-`StreamOptions.minReconnectDelay` (1 second) is the least wait, and `stableAfter` (30 seconds) the time a connection must stay up to start the back-off over. `.reconnecting` carries the `delay`. `resync()` (trading stream) asks for the snapshots again after a gap in `seq`.
+`StreamOptions.minReconnectDelay` (1 second) is the least wait, and `stableAfter` (30 seconds) the time a connection must stay up to start the back-off over. `.reconnecting` carries the `delay`, the `cause` and, when a session or a connection could not be opened, the `error` that was thrown. `resync()` (trading stream) asks for the snapshots again after a gap in `seq`.
 
 The market and the trading stream of one client share a session: one session response holds a ticket for each endpoint, so the stream that connects first opens it and the other takes its own ticket from it when it asks within 10 seconds and the ticket has more than 10 seconds left. A session request that fails is not remembered, and there is one renewal per session.
 
@@ -546,7 +744,7 @@ The market and the trading stream of one client share a session: one session res
 | `4403` | access removed (a revoked token, a lost scope) | stops with an error, no retry |
 | `4400` | protocol error | stops with an error, no retry |
 | `4410` | idle: nothing subscribed, or no ping answered | ends that endpoint for good |
-| `4409` | a newer connection of yours replaced this one | ends that endpoint, unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
+| `4409` | a newer connection of yours replaced this one | stops with an error (both endpoints, when one stream carries both), unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
 | any other (`1006`, `4401`, `4408`, `4429`, `4500`, `4503`, `4509`...) | the connection ended | reconnects with the back-off, new session |
 
 A session the API refuses with any 4xx but 408 and 429 (a revoked token, a missing scope, streaming not enabled, no streamable account),
@@ -555,7 +753,11 @@ refused connection and a lost one are waited out and tried again. The one except
 ticket): it gets one more try with a fresh session, a second `401` in a row ends the stream, and a connection that reached `hello` gives the
 retry back.
 
-A `TradersPostStreamError` ends the stream for a connection that must not be retried (`4400`, `4403`), for `4409` (set `StreamOptions.reconnectWhenReplaced` to reconnect), and for a refused session or handshake. `4410` ends the sequence normally after `.ended(.idle)`. A handshake the gateway refuses with an HTTP 4xx ends the stream except 408, 425 and 429, which are retried (a 401 is retried once, with a new session).
+A subscription the server refuses (an `error` in answer to a subscribe) ends the stream with that error when it leaves nothing to watch: no
+accepted and no pending subscription. While another subscription is live, the refusal arrives as a message and the stream goes on. Either way the
+error says which subscription was refused.
+
+A `TradersPostStreamError` ends the stream for a connection that must not be retried (`4400`, `4403`), for `4409` (set `StreamOptions.reconnectWhenReplaced` to reconnect), and for a refused session or handshake. `4410` ends the sequence normally after `.ended(.idle)`. When the server refuses a `subscribe` and no other subscription is accepted or waiting, the stream yields the `.message(.error)` and then fails with kind `.subscriptionRefused` (`subscription` says which); while another one is live, the refusal is only the message. A handshake the gateway refuses with an HTTP 4xx ends the stream except 408, 425 and 429, which are retried (a 401 is retried once, with a new session).
 
 ### Slow readers
 

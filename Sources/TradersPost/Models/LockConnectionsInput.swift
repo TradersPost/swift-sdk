@@ -16,9 +16,9 @@ public struct LockConnectionsInput: Sendable, ModelBuilder, Codable, Hashable {
     /** How long the lock lasts: 15, 30 or 60 minutes from now, or `session` (until 5pm Eastern time). Send `duration` or `until`, not both. Defaults to 15 when neither is sent. */
     public var duration: LockDuration?
     /** The time the lock ends, as an RFC 3339 time with an offset or Z (`2026-03-20T15:30:00-04:00`), converted to UTC. It has to be in the future and at most 30 days ahead. Send `until` or `duration`, not both. */
-    public var until: Date?
+    public var until: NullEncodable<Date>
 
-    public init(ids: [String], duration: LockDuration? = nil, until: Date? = nil) {
+    public init(ids: [String], duration: LockDuration? = nil, until: NullEncodable<Date> = .encodeNothing) {
         self.ids = ids
         self.duration = duration
         self.until = until
@@ -36,7 +36,10 @@ public struct LockConnectionsInput: Sendable, ModelBuilder, Codable, Hashable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(ids, forKey: .ids)
         try container.encodeIfPresent(duration, forKey: .duration)
-        try container.encodeIfPresent(until, forKey: .until)
+        switch until {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(until, forKey: .until)
+        }
     }
 }
 

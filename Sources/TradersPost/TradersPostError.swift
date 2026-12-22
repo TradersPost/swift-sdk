@@ -90,12 +90,18 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
 
     /// True only for a write that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body after
     /// the request was sent, a 408, a bare 502, 503 or 504 (a 503 without `Retry-After`, or one that says `outcome_unknown` or
-    /// `Idempotency-Key-Kept: true`). Only an order or position write is unknown after any other 5xx: a 500 on another write is a definitive failure, whatever its body says. It is never true for a read, for a 4xx other than 408, or for a failure before the request was sent,
-    /// and never together with `retryable`.
+    /// `Idempotency-Key-Kept: true`). Only an order or position write is unknown after any other 5xx by itself. It is true on any status when the answer to a write says
+    /// `outcome_unknown: true`. Otherwise it is never true for a 4xx other than 408; it is never true for a read, a preview (dry run) or a failure
+    /// before the request was sent, and never together with `retryable`.
+    /// A write answered 409 `idempotency_in_progress` (its key is in progress or kept) is unknown too: that answer does not say
+    /// whether the first call was applied.
     ///
     /// When `outcomeUnknown` is true the call may have been applied: read the state, or repeat it with the same idempotency key; never
     /// repeat it with a new key.
     public let outcomeUnknown: Bool
+
+    /// The call failed because the `tokenProvider` gave no token: a stream that was connected tries it again.
+    var fromTokenProvider = false
 
     /// Makes an error, for a test double that stands in for the client.
     public init(
@@ -197,6 +203,11 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
             retryable = false
         }
 
+        // What the answer to a write says is unknown is unknown, whatever the status; a preview is not a write.
+        if write, flagged {
+            return (false, true)
+        }
+
         // An order or position write that ends in any 5xx or a 408 may have reached the broker, whatever Retry-After or the body say.
         if write, brokerOrder, kind == .server || status == 408 {
             return (false, true)
@@ -210,7 +221,7 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
         case .connection, .timeout:
             unknown = !beforeSend
         case .server:
-            unknown = [502, 503, 504].contains(status ?? 0) && (flagged || kept || status != 503 || retryAfter == nil)
+            unknown = [502, 503, 504].contains(status ?? 0) && (kept || status != 503 || retryAfter == nil)
         default:
             unknown = status == 408
         }
@@ -218,12 +229,32 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
         return (retryable, unknown)
     }
 
+    static func tokenProvider(_ message: String, underlying: (any Error)? = nil) -> TradersPostError {
+        var error = TradersPostError(kind: .configuration, message: message, underlying: underlying)
+        error.fromTokenProvider = true
+
+        return error
+    }
+
     static func configuration(_ message: String) -> TradersPostError {
         TradersPostError(kind: .configuration, message: message)
     }
 
-    static func unexpected(_ message: String) -> TradersPostError {
-        TradersPostError(kind: .decoding, message: message)
+    /// The caller cancelled a write after it may have been sent.
+    static func cancelledWrite(status: Int?, idempotencyKey: String?) -> TradersPostError {
+        TradersPostError(
+            kind: .connection, status: status, code: nil, message: "The call was cancelled before the API's answer was read: it may have been applied.",
+            problem: nil, requestId: nil, retryAfter: nil, headers: [:], underlying: CancellationError(), outcomeUnknown: true,
+            idempotencyKey: idempotencyKey
+        )
+    }
+
+    /// An answer of another shape than the call asked for. A write has an `idempotencyKey`, and its outcome is then unknown.
+    static func unexpected(_ message: String, idempotencyKey: String? = nil) -> TradersPostError {
+        TradersPostError(
+            kind: .decoding, status: nil, code: nil, message: message, problem: nil, requestId: nil, retryAfter: nil, headers: [:],
+            underlying: nil, outcomeUnknown: idempotencyKey != nil, idempotencyKey: idempotencyKey
+        )
     }
 
     /// Reads what a failed call of the generated code carries: the answer when there was one, else why there was none.
@@ -263,17 +294,32 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
         }
 
         if (200..<300).contains(http.statusCode) {
+            // The connection failed while the body was read (Foundation on Apple hands over the headers it had with the error): that is
+            // no answer that could not be decoded, it is a timeout or a lost connection, as it is before the headers.
+            if let transport = underlying as? URLError {
+                let kind: Kind = transport.code == .timedOut ? .timeout : .connection
+                let verdict = judged(kind, nil, nil, headers, transport, false)
+                self.init(
+                    kind: kind, status: http.statusCode, code: nil, message: (kind == .timeout ? "No answer from the API in time: " : "No answer from the API: ") + transport.localizedDescription,
+                    problem: nil, requestId: headers["x-request-id"], retryAfter: nil, headers: headers, underlying: transport, outcomeUnknown: verdict.outcomeUnknown,
+                    rawBody: data, idempotencyKey: sent, retryable: verdict.retryable
+                )
+                return
+            }
+
             let cause = TradersPostError.cause(of: underlying)
             self.init(
                 kind: .decoding, status: http.statusCode, code: nil, message: "The answer could not be read: \(TradersPostError.describe(cause))",
-                problem: nil, requestId: headers["x-request-id"], retryAfter: nil, headers: headers, underlying: cause, outcomeUnknown: false,
+                problem: nil, requestId: headers["x-request-id"], retryAfter: nil, headers: headers, underlying: cause, outcomeUnknown: sent != nil,
                 rawBody: data, idempotencyKey: sent, retryable: false
             )
             return
         }
 
         let problem = data.flatMap { try? JSONDecoder().decode(Problem.self, from: $0) }
-        let unknown = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["outcome_unknown"] as? Bool == true
+        let answer = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        // A key in progress or kept (409) does not say whether the first call was applied, so it counts as an answer that says unknown.
+        let unknown = answer?["outcome_unknown"] as? Bool == true || (http.statusCode == 409 && answer?["code"] as? String == "idempotency_in_progress")
         let kind: Kind
         switch http.statusCode {
         case 401: kind = .authentication
@@ -348,9 +394,10 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
     }
 
     /// `Retry-After` as seconds or as an HTTP date.
-    private static func seconds(_ value: String) -> TimeInterval? {
+    static func seconds(_ value: String) -> TimeInterval? {
         if let seconds = TimeInterval(value.trimmingCharacters(in: .whitespaces)) {
-            return seconds >= 0 && seconds.isFinite ? seconds : nil
+            // A hostile number (1e30, infinity) is the longest wait believed, not a crash or an endless sleep; NaN and a negative are none.
+            return seconds >= 0 ? min(seconds, OAuth.maxSeconds) : nil
         }
 
         let formatter = DateFormatter()
@@ -358,6 +405,6 @@ public struct TradersPostError: Error, Sendable, LocalizedError, CustomStringCon
         formatter.timeZone = TimeZone(identifier: "GMT")
         formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
 
-        return formatter.date(from: value).map { max($0.timeIntervalSinceNow, 0) }
+        return formatter.date(from: value).map { min(max($0.timeIntervalSinceNow, 0), OAuth.maxSeconds) }
     }
 }

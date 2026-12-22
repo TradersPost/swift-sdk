@@ -20,19 +20,34 @@ public struct Position: Sendable, ModelBuilder, Codable, Hashable {
     public var quantity: String
     /** The average price the position was entered at. A decimal string. */
     public var averageEntryPrice: String
+    /** The price of one unit at the broker when the position was read. Null when the broker gives none. A decimal string. */
+    public var currentPrice: String?
     /** The profit or loss on the position at the broker's current price. Negative for a loss. A decimal string. */
     public var unrealizedPl: String
     /** What the position is worth at the broker's current price. A decimal string. */
     public var marketValue: String
+    /** The symbol of the instrument an option is on. Null for a position that is not an option. */
+    public var underlyingSymbol: String?
+    /** The strike price of an option. A decimal string. Null for a position that is not an option. */
+    public var strikePrice: String?
+    /** call or put, for an option. Null otherwise. */
+    public var optionType: OptionType?
+    /** The expiration day of an option, as YYYY-MM-DD. Null for a position that is not an option. */
+    public var expirationDate: String?
 
-    public init(symbol: String, assetClass: AssetClass, side: PositionSide, quantity: String, averageEntryPrice: String, unrealizedPl: String, marketValue: String) {
+    public init(symbol: String, assetClass: AssetClass, side: PositionSide, quantity: String, averageEntryPrice: String, currentPrice: String?, unrealizedPl: String, marketValue: String, underlyingSymbol: String?, strikePrice: String?, optionType: OptionType?, expirationDate: String?) {
         self.symbol = symbol
         self.assetClass = assetClass
         self.side = side
         self.quantity = quantity
         self.averageEntryPrice = averageEntryPrice
+        self.currentPrice = currentPrice
         self.unrealizedPl = unrealizedPl
         self.marketValue = marketValue
+        self.underlyingSymbol = underlyingSymbol
+        self.strikePrice = strikePrice
+        self.optionType = optionType
+        self.expirationDate = expirationDate
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -41,8 +56,13 @@ public struct Position: Sendable, ModelBuilder, Codable, Hashable {
         case side
         case quantity
         case averageEntryPrice = "average_entry_price"
+        case currentPrice = "current_price"
         case unrealizedPl = "unrealized_pl"
         case marketValue = "market_value"
+        case underlyingSymbol = "underlying_symbol"
+        case strikePrice = "strike_price"
+        case optionType = "option_type"
+        case expirationDate = "expiration_date"
     }
 
     // Encodable protocol methods
@@ -54,8 +74,13 @@ public struct Position: Sendable, ModelBuilder, Codable, Hashable {
         try container.encode(side, forKey: .side)
         try container.encode(quantity, forKey: .quantity)
         try container.encode(averageEntryPrice, forKey: .averageEntryPrice)
+        try container.encode(currentPrice, forKey: .currentPrice)
         try container.encode(unrealizedPl, forKey: .unrealizedPl)
         try container.encode(marketValue, forKey: .marketValue)
+        try container.encode(underlyingSymbol, forKey: .underlyingSymbol)
+        try container.encode(strikePrice, forKey: .strikePrice)
+        try container.encode(optionType, forKey: .optionType)
+        try container.encode(expirationDate, forKey: .expirationDate)
     }
 }
 

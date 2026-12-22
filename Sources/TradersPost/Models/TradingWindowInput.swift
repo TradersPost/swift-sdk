@@ -10,13 +10,13 @@ import Foundation
 public struct TradingWindowInput: Sendable, ModelBuilder, Codable, Hashable {
 
     /** The days of the week the window applies to, 1 (Monday) to 7 (Sunday). */
-    public var days: [Int]?
+    public var days: NullEncodable<[Int]>
     /** When the window opens, as `HH:MM:SS` in `timezone`. */
-    public var from: String?
+    public var from: NullEncodable<String>
     /** When the window closes, as `HH:MM:SS` in `timezone`, after `from`. */
-    public var to: String?
+    public var to: NullEncodable<String>
 
-    public init(days: [Int]? = nil, from: String? = nil, to: String? = nil) {
+    public init(days: NullEncodable<[Int]> = .encodeNothing, from: NullEncodable<String> = .encodeNothing, to: NullEncodable<String> = .encodeNothing) {
         self.days = days
         self.from = from
         self.to = to
@@ -32,9 +32,18 @@ public struct TradingWindowInput: Sendable, ModelBuilder, Codable, Hashable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(days, forKey: .days)
-        try container.encodeIfPresent(from, forKey: .from)
-        try container.encodeIfPresent(to, forKey: .to)
+        switch days {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(days, forKey: .days)
+        }
+        switch from {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(from, forKey: .from)
+        }
+        switch to {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(to, forKey: .to)
+        }
     }
 }
 

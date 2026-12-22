@@ -19,6 +19,9 @@ do {
             print(update.event, update.order.symbol, update.order.status, update.order.filledQuantity)
         case let .message(.position(update)):
             print("position", update.change.symbol, update.change.quantity)
+        case let .message(.error(refused)):
+            // A command was refused; the stream ends by itself only when no subscription is left.
+            print("refused:", refused.code, refused.message)
         case let .reconnecting(reconnect):
             // The stream reconnects by itself and sends a new snapshot: replace what you hold.
             print("reconnecting in", reconnect.delay, "seconds")

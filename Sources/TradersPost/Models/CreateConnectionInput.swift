@@ -14,9 +14,9 @@ public struct CreateConnectionInput: Sendable, ModelBuilder, Codable, Hashable {
     /** The id of the broker from `GET /v1/brokers`. */
     public var brokerId: String
     /** Which side to connect when the broker has both. Left out, the person picks in the browser. The TradersPost paper broker is paper only. */
-    public var mode: TradingMode?
+    public var mode: NullEncodable<TradingMode>
 
-    public init(brokerId: String, mode: TradingMode? = nil) {
+    public init(brokerId: String, mode: NullEncodable<TradingMode> = .encodeNothing) {
         self.brokerId = brokerId
         self.mode = mode
     }
@@ -31,7 +31,10 @@ public struct CreateConnectionInput: Sendable, ModelBuilder, Codable, Hashable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(brokerId, forKey: .brokerId)
-        try container.encodeIfPresent(mode, forKey: .mode)
+        switch mode {
+        case .encodeNothing: break
+        case .encodeNull, .encodeValue: try container.encode(mode, forKey: .mode)
+        }
     }
 }
 
