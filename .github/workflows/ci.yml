@@ -64,6 +64,8 @@ jobs:
           exit 1
       - name: Contract tests
         timeout-minutes: 20
+        # `bash` adds pipefail: the step would take the status of `tee` without it, and a failing test would pass.
+        shell: bash
         env:
           CONTRACT_BASE_URL: http://127.0.0.1:8089
         run: |
@@ -96,6 +98,8 @@ jobs:
           exit 1
       - name: Contract tests
         timeout-minutes: 20
+        # `bash` adds pipefail: the step would take the status of `tee` without it, and a failing test would pass.
+        shell: bash
         env:
           CONTRACT_BASE_URL: http://127.0.0.1:8089
         run: |

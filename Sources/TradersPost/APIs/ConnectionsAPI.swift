@@ -49,6 +49,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -95,7 +98,7 @@ internal class ConnectionsAPI {
     internal class func deleteConnectionWithRequestBuilder(id: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDeleteOutcome> {
         var localVariablePath = "/v1/connections/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -105,6 +108,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
@@ -157,6 +163,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -203,7 +212,7 @@ internal class ConnectionsAPI {
     internal class func disableConnectionWithRequestBuilder(id: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsDisableOutcome> {
         var localVariablePath = "/v1/connections/{id}/disable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -213,6 +222,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
@@ -265,6 +277,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -311,7 +326,7 @@ internal class ConnectionsAPI {
     internal class func enableConnectionWithRequestBuilder(id: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsEnableOutcome> {
         var localVariablePath = "/v1/connections/{id}/enable"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -321,6 +336,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Idempotency-Key": idempotencyKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
@@ -373,6 +391,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -415,7 +436,7 @@ internal class ConnectionsAPI {
     internal class func getConnectionWithRequestBuilder(id: String, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<Connection> {
         var localVariablePath = "/v1/connections/{id}"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -481,6 +502,9 @@ internal class ConnectionsAPI {
             "cursor": (wrappedValue: cursor?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             :
@@ -528,7 +552,7 @@ internal class ConnectionsAPI {
     internal class func lockConnectionWithRequestBuilder(id: String, idempotencyKey: String? = nil, dryRun: Bool? = nil, body: LockConnectionInput? = nil, apiConfiguration: TradersPostAPIConfiguration = TradersPostAPIConfiguration.shared) -> RequestBuilder<ConnectionsLockOutcome> {
         var localVariablePath = "/v1/connections/{id}/lock"
         let idPreEscape = "\(APIHelper.mapValueToPathItem(id))"
-        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let idPostEscape = idPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{id}", with: idPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
@@ -538,6 +562,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -591,6 +618,9 @@ internal class ConnectionsAPI {
             "dry_run": (wrappedValue: dryRun?.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: true),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        // The API reads a `+` in a query as a space.
+        let localVariableQuery = localVariableUrlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        localVariableUrlComponents?.percentEncodedQuery = localVariableQuery
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",

@@ -22,7 +22,7 @@ public struct StreamOptions: Sendable {
     /// The shortest wait before any reconnect, 1 second: after a clean close, a connection that closes at once, `Retry-After: 0`
     /// or a `firstBackoff` of 0 as well, so a stream never loops on the API.
     public var minReconnectDelay: TimeInterval = 1
-    /// A connection that stayed up this long starts the back-off again from the first, and nothing else does. 30 seconds.
+    /// A connection that stayed up this long after its `hello` starts the back-off again from the first, and nothing else does. 30 seconds.
     public var stableAfter: TimeInterval = 30
     /// A number in `0..<1`, for the jitter. Replace it to make a test deterministic.
     public var random: @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -57,7 +57,7 @@ public struct StreamReconnect: Sendable {
 
 /// Why a stream that did not fail ended.
 public enum StreamEnd: Sendable {
-    /// The server closed it as idle (`4410`: nothing subscribed, or no ping): connect again when you have something to watch.
+    /// The server closed it as idle (`4410`) with nothing subscribed. With a subscription the stream connects again instead.
     case idle(reason: String?)
 }
 
@@ -116,8 +116,8 @@ public struct TradersPostStreamError: Error, Sendable, LocalizedError, CustomStr
     /// `insufficient_scope`, `invalid_token`, ...): what tells a missing scope from an account that cannot stream. Nil for any other kind.
     public var code: String? { (underlying as? TradersPostError)?.code }
 
-    /// The HTTP status of the answer when a session could not be opened.
-    public var status: Int? { (underlying as? TradersPostError)?.status }
+    /// The HTTP status of the answer when a session could not be opened, or when the gateway refused the connection.
+    public var status: Int? { (underlying as? TradersPostError)?.status ?? (underlying as? StreamHandshakeFailure)?.status }
 
     /// The id to quote to TradersPost support when a session could not be opened.
     public var requestId: String? { (underlying as? TradersPostError)?.requestId }

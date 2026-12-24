@@ -10,7 +10,7 @@ import TradersPost
 
 // MARK: A local HTTP server that answers like an OAuth endpoint and keeps what it was sent.
 
-private struct Seen: Sendable {
+struct Seen: Sendable {
     let method: String
     let path: String
     let headers: [String: String]
@@ -29,7 +29,7 @@ private struct Seen: Sendable {
     }
 }
 
-private struct Reply: Sendable {
+struct Reply: Sendable {
     var status = 200
     var headers: [String: String] = [:]
     var body = ""
@@ -40,7 +40,7 @@ private struct Reply: Sendable {
     var dripCount = 0
 }
 
-private final class StubHandler: ChannelInboundHandler, @unchecked Sendable {
+final class StubHandler: ChannelInboundHandler, @unchecked Sendable {
     typealias InboundIn = HTTPServerRequestPart
     typealias OutboundOut = HTTPServerResponsePart
 
@@ -106,13 +106,17 @@ private final class StubHandler: ChannelInboundHandler, @unchecked Sendable {
             var buffer = context.channel.allocator.buffer(capacity: reply.body.utf8.count)
             buffer.writeString(reply.body)
             context.write(wrapOutboundOut(.body(.byteBuffer(buffer))), promise: nil)
-            context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
-            context.close(promise: nil)
+            // Closed once everything is written: closing at once drops what of a large answer is still waiting to go out.
+            let loop = context.eventLoop
+            let box = NIOLoopBound(context, eventLoop: loop)
+            let written = loop.makePromise(of: Void.self)
+            written.futureResult.whenComplete { _ in box.value.close(promise: nil) }
+            context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: written)
         }
     }
 }
 
-private final class OAuthStub: @unchecked Sendable {
+final class OAuthStub: @unchecked Sendable {
     private let lock = NSLock()
     private var seen: [Seen] = []
     private var reply = Reply()
@@ -1011,7 +1015,7 @@ final class OAuthTests: XCTestCase {
         let stub = try OAuthStub()
         defer { stub.stop() }
         stub.stalls()
-        let oauth = try helpers(stub, OAuthConfig(clientID: "app-1", timeout: 1))
+        let oauth = try helpers(stub, OAuthConfig(clientID: "app-1", timeout: 0.3))
         let started = Date()
 
         do {
@@ -1028,7 +1032,7 @@ final class OAuthTests: XCTestCase {
         let stub = try OAuthStub()
         defer { stub.stop() }
         stub.drips(every: 0.2, bytes: 100)
-        let oauth = try helpers(stub, OAuthConfig(clientID: "app-1", timeout: 1))
+        let oauth = try helpers(stub, OAuthConfig(clientID: "app-1", timeout: 0.3))
         let started = Date()
 
         do {

@@ -24,6 +24,14 @@ final class BoundedQueue<Element: Sendable>: @unchecked Sendable {
         self.limit = max(1, limit)
     }
 
+    /// An element waits for room: the consumer is behind.
+    var isHoldingAProducer: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return !producers.isEmpty
+    }
+
     /// Adds an element, waiting for room. Throws `Ended` once the queue is finished.
     func push(_ element: Element) async throws {
         while true {

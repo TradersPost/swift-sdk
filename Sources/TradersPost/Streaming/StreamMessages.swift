@@ -199,8 +199,9 @@ public struct StreamHelloLimits: Sendable, Hashable, Codable {
 public struct StreamHello: Sendable, Hashable, Codable {
     public let ts: Date
     public let sessionId: String
-    /// When the session of this connection ends unless it is renewed (the client renews it before).
-    public let expiresAt: Date
+    /// When the session of this connection ends unless it is renewed (the client renews it before). Nil when the gateway's value is
+    /// missing or cannot be read: nothing is renewed then, and the stream reconnects when the gateway closes the connection.
+    public let expiresAt: Date?
     public let heartbeatIntervalMs: Int
     public let limits: StreamHelloLimits
     public let accounts: [StreamHelloAccount]
@@ -218,7 +219,7 @@ public struct StreamHello: Sendable, Hashable, Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ts = try c.decode(Date.self, forKey: .ts)
         sessionId = try c.decode(String.self, forKey: .sessionId)
-        expiresAt = try c.decode(Date.self, forKey: .expiresAt)
+        expiresAt = try? c.decode(Date.self, forKey: .expiresAt)
         heartbeatIntervalMs = try c.decode(Int.self, forKey: .heartbeatIntervalMs)
         limits = try c.decode(StreamHelloLimits.self, forKey: .limits)
         accounts = try c.decodeIfPresent([StreamHelloAccount].self, forKey: .accounts) ?? []

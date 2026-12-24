@@ -10,7 +10,7 @@ public enum StreamEndpoint: String, Sendable, Hashable, CaseIterable {
 /// What a transport is asked to connect: where, with which subprotocol, and the ticket that is the credential of this one connection.
 /// The ticket is sent as `Authorization: Bearer <ticket>` on the upgrade request. It is never part of the description of the value, so
 /// it cannot end up in a log line.
-public struct StreamConnectRequest: Sendable, CustomStringConvertible {
+public struct StreamConnectRequest: Sendable, CustomStringConvertible, CustomReflectable {
     public let url: URL
     public let subprotocol: String
     public let ticket: String
@@ -27,6 +27,9 @@ public struct StreamConnectRequest: Sendable, CustomStringConvertible {
     }
 
     public var description: String { "StreamConnectRequest(\(url.absoluteString), \(subprotocol))" }
+
+    /// `dump` shows no ticket either.
+    public var customMirror: Mirror { Mirror(self, children: ["url": url, "subprotocol": subprotocol]) }
 }
 
 /// What a connection hands over next.

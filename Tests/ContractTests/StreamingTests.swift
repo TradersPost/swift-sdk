@@ -31,6 +31,15 @@ private final class ManualClock: StreamClock, @unchecked Sendable {
         return sleepers.contains { $0.seconds == seconds }
     }
 
+    /// Whether a command waits for its turn: nothing else sleeps so briefly. The clock is moved on for it only once it does, however
+    /// long a busy machine takes to get there.
+    var isPacing: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return sleepers.contains { $0.seconds < 0.2 }
+    }
+
     var sleeping: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -165,6 +174,14 @@ private final class FakeConnection: StreamConnection, @unchecked Sendable {
         return received
     }
 
+    /// Whether a frame was ever asked for, so the connection is being read.
+    var read: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return asked > 0
+    }
+
     /// Whether the reader has handled every frame it was given and waits for the next: a receive was asked for that no frame answered.
     var idle: Bool {
         lock.lock()
@@ -218,6 +235,42 @@ private final class FakeConnection: StreamConnection, @unchecked Sendable {
     private func mark(_ code: Int) {
         lock.lock()
         if closedWith == nil { closedWith = code }
+        lock.unlock()
+    }
+}
+
+/// A connection whose close takes until it is released, the way a close handshake with a slow peer does.
+private final class SlowClose: StreamConnection, @unchecked Sendable {
+    private let inner: FakeConnection
+    private let gate = AsyncStream<Void>.makeStream()
+    private let lock = NSLock()
+    private var started = false
+
+    var negotiatedSubprotocol: String? { inner.negotiatedSubprotocol }
+
+    var closing: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return started
+    }
+
+    init(_ inner: FakeConnection) {
+        self.inner = inner
+    }
+
+    func receive() async throws -> StreamFrame { try await inner.receive() }
+    func send(_ text: String) async throws { try await inner.send(text) }
+    func release() { gate.continuation.finish() }
+
+    func close(code: Int, reason: String) async {
+        mark()
+        for await _ in gate.stream {}
+    }
+
+    private func mark() {
+        lock.lock()
+        started = true
         lock.unlock()
     }
 }
@@ -276,11 +329,46 @@ private final class FakeTransport: StreamTransport, @unchecked Sendable {
     }
 }
 
+private final class IteratorBox: @unchecked Sendable {
+    private var iterator: TradersPostStream.Iterator
+
+    init(_ iterator: TradersPostStream.Iterator) {
+        self.iterator = iterator
+    }
+
+    func next() async throws -> StreamEvent? {
+        try await iterator.next()
+    }
+}
+
+/// A transport of the caller's that ignores cancellation: it connects when it is told to.
+private final class LateTransport: StreamTransport, @unchecked Sendable {
+    private let connection: FakeConnection
+    private let held = Locked<CheckedContinuation<Void, Never>?>(nil)
+
+    init(_ connection: FakeConnection) {
+        self.connection = connection
+    }
+
+    var waiting: Bool { held.value != nil }
+
+    func open() {
+        held.value?.resume()
+    }
+
+    func connect(_ request: StreamConnectRequest) async throws -> any StreamConnection {
+        await withCheckedContinuation { continuation in held.update { $0 = continuation } }
+
+        return connection
+    }
+}
+
 private final class Sessions: @unchecked Sendable {
     private let lock = NSLock()
     private(set) var opened = 0
     var failure: (any Error)?
     var expiresIn: TimeInterval = 900
+    var subprotocol = "traderspost.v1"
     var ticketExpiresAt = "2026-01-02T15:05:05Z"
 
     func open() async throws -> StreamingSession {
@@ -289,7 +377,7 @@ private final class Sessions: @unchecked Sendable {
         if let failure { throw failure }
 
         let json = """
-        {"subprotocol":"traderspost.v1","endpoints":{"market":{"url":"wss://stream.test/stream/market","ticket":"ticket-\(count)","expires_at":"\(ticketExpiresAt)"},"trading":{"url":"wss://stream.test/stream/trading","ticket":"trading-ticket-\(count)","expires_at":"\(ticketExpiresAt)"}},"accounts":[],"limits":{"max_connections":2,"max_subscriptions":25,"max_symbols":100,"max_message_bytes":16384}}
+        {"subprotocol":"\(subprotocol)","endpoints":{"market":{"url":"wss://stream.test/stream/market","ticket":"ticket-\(count)","expires_at":"\(ticketExpiresAt)"},"trading":{"url":"wss://stream.test/stream/trading","ticket":"trading-ticket-\(count)","expires_at":"\(ticketExpiresAt)"}},"accounts":[],"limits":{"max_connections":2,"max_subscriptions":25,"max_symbols":100,"max_message_bytes":16384}}
         """
 
         return try CodableHelper().jsonDecoder.decode(StreamingSession.self, from: Data(json.utf8))
@@ -370,6 +458,35 @@ final class StreamingTests: XCTestCase {
             await clock.advance(by: step, repeating: 20)
             left -= step
         }
+    }
+
+    /// Moves the clock only for a command that waits for its turn, one step each time it waits, until `done`.
+    private func pace(_ clock: ManualClock, file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) async {
+        await until("a command waiting for its turn", file: file, line: line) {
+            done() || clock.isPacing
+        }
+
+        while !done(), clock.isPacing {
+            await clock.advance(by: 0.125)
+            await until("the next command waiting for its turn", file: file, line: line) { done() || clock.isPacing }
+        }
+    }
+
+    /// Gives whatever still waits for a turn the turn.
+    private func drain(_ clock: ManualClock) async {
+        await clock.settle()
+
+        for _ in 0..<8 where clock.isPacing {
+            await clock.advance(by: 0.125)
+            await clock.settle()
+        }
+    }
+
+    /// Pushes `text` and returns once the reader has handled it and waits for the next.
+    private func handle(_ text: String, on connection: FakeConnection) async {
+        let before = connection.receives
+        connection.push(text)
+        await until("the message handled") { connection.receives > before && connection.idle }
     }
 
     private func nextEvent(_ iterator: inout TradersPostStream.Iterator) async throws -> StreamEvent? {
@@ -477,6 +594,36 @@ final class StreamingTests: XCTestCase {
         await stream.close()
     }
 
+    func testAnOpenSocketThatNeverSaysHelloDoesNotStartTheBackOffOver() async throws {
+        let first = FakeConnection()
+        let mute = FakeConnection()
+        let clock = ManualClock()
+        var limited = options()
+        limited.maxAttempts = 1
+        let stream = stream(FakeTransport([.connection(first), .connection(mute)]), clock: clock, options: limited)
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        first.closeFromServer(1006)
+        _ = try await nextEvent(&iterator)
+        await until("the back-off sleep") { clock.isSleeping(for: 1) }
+        await clock.advance(by: 1)
+
+        await until("the second connection read") { mute.idle }
+        await advanceAlive(clock, mute, by: 40)
+        mute.closeFromServer(1006)
+
+        do {
+            let event = try await nextEvent(&iterator)
+            XCTFail("expected the stream to give up, got \(String(describing: event))")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .gaveUp)
+        }
+
+        await stream.close()
+    }
+
     func testTheBackoffDoublesToItsLimitAndAConnectionThatStayedUpStartsItOver() async throws {
         let connections = (0..<5).map { _ in FakeConnection() }
         let clock = ManualClock()
@@ -526,6 +673,46 @@ final class StreamingTests: XCTestCase {
         XCTAssertEqual(reconnect.delay, 4 + 0.5 * 1.5 * 4, accuracy: 0.001, "the wait and jitter of up to 1.5 times it")
 
         await stream.close()
+    }
+
+    func testAGoodbyeCannotParkTheStreamForLongerThanAnHour() async throws {
+        let first = FakeConnection()
+        let stream = stream(FakeTransport([.connection(first)]), options: options(random: { 0.5 }))
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        first.push(#"{"type":"goodbye","ts":"2026-01-02T15:04:07Z","reason":"restart","reconnect_after_ms":999999999999}"#)
+        _ = try await nextEvent(&iterator)
+        first.closeFromServer(4503)
+
+        guard case .reconnecting(let reconnect) = try await nextEvent(&iterator) else { return XCTFail("expected reconnecting") }
+        XCTAssertEqual(reconnect.delay, 3600)
+
+        await stream.close()
+    }
+
+    func testAHeartbeatOrSilenceLimitThatIsNotMoreThanZeroIsRefusedBeforeConnecting() async throws {
+        let changes: [(inout StreamOptions) -> Void] = [
+            { $0.pingInterval = 0 }, { $0.pingInterval = -1 }, { $0.silenceTimeout = 0 }, { $0.pingInterval = .nan },
+        ]
+
+        for change in changes {
+            var refused = options()
+            change(&refused)
+            let transport = FakeTransport([])
+            let stream = stream(transport, options: refused)
+            var iterator = stream.makeAsyncIterator()
+
+            do {
+                let event = try await nextEvent(&iterator)
+                XCTFail("expected a refusal, got \(String(describing: event))")
+            } catch let error as TradersPostStreamError {
+                XCTAssertEqual(error.kind, .invalidCommand, "\(error)")
+            }
+
+            XCTAssertEqual(transport.connects.count, 0)
+        }
     }
 
     func testAHandshakeRefusedWithRetryAfterIsWaitedFor() async throws {
@@ -604,10 +791,10 @@ final class StreamingTests: XCTestCase {
         }
     }
 
-    func testIdleEndsTheStreamWithoutAnErrorAndWithoutReconnecting() async throws {
+    func testAnIdleCloseWithNothingSubscribedEndsTheStreamAndASubscribeAfterItIsRefused() async throws {
         let connection = FakeConnection()
         let transport = FakeTransport([.connection(connection)])
-        let stream = stream(transport)
+        let stream = stream(transport, subscriptions: [])
         var iterator = stream.makeAsyncIterator()
 
         connection.push(hello())
@@ -618,9 +805,63 @@ final class StreamingTests: XCTestCase {
 
         guard case .ended(.idle(let reason)) = try await nextEvent(&iterator) else { return XCTFail("expected ended") }
         XCTAssertEqual(reason, "idle")
+        await assertSubscribeRefused(stream)
         let end = try await nextEvent(&iterator)
         XCTAssertNil(end)
         XCTAssertEqual(transport.connects.count, 1)
+    }
+
+    func testAnIdleCloseReconnectsWhileSomethingIsSubscribed() async throws {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let transport = FakeTransport([.connection(first), .connection(second)])
+        let clock = ManualClock()
+        let stream = stream(transport, clock: clock)
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        first.closeFromServer(4410)
+
+        guard case let .reconnecting(notice) = try await nextEvent(&iterator), case .closed(4410, _) = notice.cause else { return XCTFail("expected a reconnect") }
+        await until("the back-off") { clock.isSleeping(for: notice.delay) }
+        await clock.advance(by: notice.delay)
+        second.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe again") { second.sent.contains { $0.contains("\"subscribe\"") } }
+        await stream.close()
+        await assertSubscribeRefused(stream)
+    }
+
+    private func assertSubscribeRefused(_ stream: TradersPostStream, file: StaticString = #filePath, line: UInt = #line) async {
+        do {
+            try await stream.subscribe(.quotes(["MSFT"]))
+            XCTFail("a subscribe after the end is refused", file: file, line: line)
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .invalidCommand, file: file, line: line)
+        } catch {
+            XCTFail("\(error)", file: file, line: line)
+        }
+    }
+
+    func testASessionRequestThatTimedOutAtTheServerIsAskedForAgain() async throws {
+        let sessions = Sessions()
+        sessions.failure = TradersPostError(kind: .other, status: 408, message: "Request Timeout")
+        let stream = stream(FakeTransport([]), sessions: sessions)
+        var iterator = stream.makeAsyncIterator()
+
+        guard case .reconnecting = try await nextEvent(&iterator) else { return XCTFail("expected a retry") }
+        await stream.close()
+    }
+
+    func testASessionAnswerThatCannotBeReadIsAskedForAgain() async throws {
+        let sessions = Sessions()
+        sessions.failure = TradersPostError(kind: .decoding, status: 200, message: "The answer could not be read")
+        let stream = stream(FakeTransport([]), sessions: sessions)
+        var iterator = stream.makeAsyncIterator()
+
+        guard case .reconnecting = try await nextEvent(&iterator) else { return XCTFail("expected a retry") }
+        await stream.close()
     }
 
     // MARK: sessions
@@ -783,6 +1024,9 @@ final class StreamingTests: XCTestCase {
         // Two sleepers while connected: the session renewal (hello says 900 s) and the heartbeat. The heartbeat has parked again whenever
         // advance returns, so the time never runs past a sleeper that does not exist yet. The beats at 20, 40 and 60 s find 20, 40 and
         // 60 s of silence, which is not more than the limit; the one at 80 s does, and the heartbeat ends there.
+        // The reader stamps the end of a delivery after the consumer has the event: were the time moved first, that stamp would carry
+        // the later time, the beat at 80 s would find less than 60 s of silence, and no other would follow.
+        await until("the reader waiting again") { connection.idle }
         await until("the heartbeat and the renewal sleeping") { clock.sleeping >= 2 }
         for _ in 0..<3 { await clock.advance(by: 20, repeating: 20) }
         await clock.advance(by: 20)
@@ -818,6 +1062,117 @@ final class StreamingTests: XCTestCase {
         let renewed = ISO8601DateFormatter().string(from: clock.now.addingTimeInterval(900))
         connection.push(#"{"type":"reauthorized","ts":"2026-01-02T15:20:00Z","id":"r1","expires_at":"\#(renewed)"}"#)
         guard case .message(.reauthorized) = try await nextEvent(&iterator) else { return XCTFail("expected reauthorized") }
+
+        await stream.close()
+    }
+
+    /// The gateway closes a connection at its end and the reconnect takes over: a time that says nothing schedules no renewal.
+    func testAnEndThatIsNotInTheFutureSchedulesNoRenewal() async throws {
+        let connection = FakeConnection()
+        let sessions = Sessions()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(connection)]), sessions: sessions, clock: clock)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello(expiresIn: -5))
+        _ = try await nextEvent(&iterator)
+        await clock.settle()
+        await advanceAlive(clock, connection, by: 60)
+        await clock.settle()
+        XCTAssertEqual(sessions.opened, 1, "no session request for an end that has passed")
+
+        connection.push(#"{"type":"reauthorized","ts":"2026-01-02T15:20:00Z","id":"r1","expires_at":"2001-01-01T00:00:00Z"}"#)
+        _ = try await nextEvent(&iterator)
+        await clock.settle()
+        await advanceAlive(clock, connection, by: 60)
+        await clock.settle()
+        XCTAssertEqual(sessions.opened, 1)
+
+        await stream.close()
+    }
+
+    func testAHelloWithoutAReadableEndIsStillAHelloAndSchedulesNoRenewal() async throws {
+        for broken in ["", #""expires_at":"soon","#, #""expires_at":null,"#] {
+            let connection = FakeConnection()
+            let sessions = Sessions()
+            let clock = ManualClock()
+            let stream = stream(FakeTransport([.connection(connection)]), sessions: sessions, clock: clock)
+            var iterator = stream.makeAsyncIterator()
+
+            connection.push(hello().replacingOccurrences(of: #""expires_at":"[^"]*","#, with: broken, options: .regularExpression))
+            guard case .message(.hello) = try await nextEvent(&iterator) else {
+                XCTFail("not read as a hello: \(broken)")
+                await stream.close()
+                continue
+            }
+            await until("the subscribe") { connection.sent.count >= 1 }
+            await clock.settle()
+            await advanceAlive(clock, connection, by: 60)
+            await clock.settle()
+            XCTAssertEqual(sessions.opened, 1)
+
+            await stream.close()
+        }
+    }
+
+    func testAMessageDoesNotQuoteTheSessionAnswer() async throws {
+        let sessions = Sessions()
+        sessions.subprotocol = "SECRET-1"
+        var iterator = stream(FakeTransport([.connection(FakeConnection())]), sessions: sessions).makeAsyncIterator()
+
+        do {
+            while try await iterator.next() != nil {}
+            XCTFail("a gateway that speaks another subprotocol was taken")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .unavailable)
+            XCTAssertFalse("\(error)".contains("SECRET-1"), "\(error)")
+        }
+    }
+
+    func testADeadConnectionIsFoundAtTheSilenceLimitHoweverRarelyItIsPinged() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        var options = self.options()
+        options.pingInterval = 500
+        options.silenceTimeout = 30
+        let stream = stream(FakeTransport([.connection(connection)]), clock: clock, options: options)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the reader and the heartbeat") { connection.idle && clock.sleeping >= 2 }
+        await clock.advance(by: 45, repeating: 30)
+        // Not `repeating`: the check at 60 seconds is the last, and the back-off that follows must not be run through.
+        await clock.advance(by: 15.5)
+        await until("the silence was noticed") { clock.isSleeping(for: 1) }
+
+        await stream.close()
+    }
+
+    func testAPingStillFollowsItsOwnIntervalWhenTheSilenceLimitIsShorter() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        var options = self.options()
+        options.pingInterval = 60
+        options.silenceTimeout = 30
+        let stream = stream(FakeTransport([.connection(connection)]), clock: clock, options: options)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the reader and the heartbeat") { connection.sent.count >= 1 && connection.idle && clock.sleeping >= 2 }
+
+        // The heartbeat looks for silence every 30 seconds; only every second look is a ping.
+        for pings in [0, 1] {
+            await clock.advance(by: 29)
+            let before = connection.receives
+            connection.push(#"{"type":"pong","id":"p"}"#)
+            await until("the pong handled") { connection.receives > before && connection.idle }
+            await clock.advance(by: 1, repeating: 30)
+            await until("the next look") { clock.isSleeping(for: 30) }
+            await until("its ping") { connection.sent.filter { $0.contains(#""op":"ping""#) }.count >= pings }
+            XCTAssertEqual(connection.sent.filter { $0.contains(#""op":"ping""#) }.count, pings)
+        }
 
         await stream.close()
     }
@@ -873,9 +1228,7 @@ final class StreamingTests: XCTestCase {
 
         connection.push(hello())
         for _ in 0..<3 { connection.push(quote) }
-        await until("the reader to stall") { connection.receives >= 2 && clock.sleeping >= 2 }
-        // The frame was taken: let the reader reach the full queue with it, as the other test of a slow consumer does.
-        for _ in 0..<20 { await clock.settle() }
+        await until("the reader to wait for the consumer") { stream.runner.queue.isHoldingAProducer && clock.sleeping >= 2 }
 
         await clock.advance(by: 120, repeating: 20)
         XCTAssertNil(connection.clientClosedWith, "the socket is not silent: nobody reads it")
@@ -886,6 +1239,31 @@ final class StreamingTests: XCTestCase {
         }
         XCTAssertNil(connection.clientClosedWith)
 
+        await stream.close()
+    }
+
+    func testAFrameNestedFarDeeperThanAnyMessageDoesNotEndTheStream() async throws {
+        let connection = FakeConnection()
+        let stream = stream(FakeTransport([.connection(connection)]))
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+
+        for depth in [100, 500, 200_000] {
+            connection.push(#"{"type":"new.thing","data":"# + String(repeating: #"{"a":"#, count: depth) + "1" + String(repeating: "}", count: depth) + "}")
+        }
+
+        connection.push(quote)
+        var unknown = 0
+
+        while true {
+            guard case let .message(message) = try await nextEvent(&iterator) else { return XCTFail("the stream went on") }
+
+            if case .quote = message { break }
+            if case .unknown = message { unknown += 1 }
+        }
+
+        XCTAssertEqual(unknown, 3)
         await stream.close()
     }
 
@@ -1028,6 +1406,16 @@ final class StreamingTests: XCTestCase {
         }
 
         return (reconnects, nil)
+    }
+
+    func testARefusedHandshakeCarriesItsStatus() async throws {
+        let stream = stream(FakeTransport([.failure(StreamHandshakeFailure(status: 403, message: "Forbidden"))]))
+
+        let (_, error) = try await readToTheEnd(stream, ManualClock())
+
+        XCTAssertEqual(error?.kind, .session)
+        XCTAssertEqual(error?.status, 403)
+        XCTAssertNil(error?.code)
     }
 
     func testA401IsRetriedOnceWithANewSessionAndASecondOneInARowEndsTheStream() async throws {
@@ -1243,6 +1631,7 @@ final class StreamingTests: XCTestCase {
 
         sessions.failure = TradersPostError(kind: .server, status: 503, code: nil, message: "later")
         await advanceAlive(clock, connection, by: 730)
+        await until("the renewal attempt") { sessions.opened >= 2 }
         await clock.settle()
         XCTAssertEqual(sessions.opened, 2, "one renewal attempt")
 
@@ -1323,7 +1712,7 @@ final class StreamingTests: XCTestCase {
         _ = try await nextEvent(&iterator)
         await until("the first subscribe") { connection.sent.count >= 1 }
 
-        await stream.add(.quotes(["MSFT"], minIntervalMs: 250))
+        try await stream.add(.quotes(["MSFT"], minIntervalMs: 250))
 
         XCTAssertEqual(connection.sent.count, 2)
         XCTAssertTrue(connection.sent[1].contains("\"min_interval_ms\":250"))
@@ -1340,6 +1729,776 @@ final class StreamingTests: XCTestCase {
 
     private func command(_ text: String) throws -> [String: Any] {
         try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    }
+
+    /// A market stream of AAPL, subscribed as `sub_1`, on the first of two connections.
+    private func liveQuotes() async throws -> (TradersPostStream, TradersPostStream.Iterator, FakeConnection, FakeConnection, ManualClock) {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(first), .connection(second)]), clock: clock)
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe") { first.sent.count >= 1 }
+        first.push(subscribed("s1", "sub_1"))
+        _ = try await nextEvent(&iterator)
+
+        return (stream, iterator, first, second, clock)
+    }
+
+    private func reconnect(_ iterator: inout TradersPostStream.Iterator, _ first: FakeConnection, _ second: FakeConnection, _ clock: ManualClock) async throws {
+        first.closeFromServer(1006)
+        _ = try await nextEvent(&iterator)
+        await until("the back-off sleep") { clock.isSleeping(for: 1) }
+        await clock.advance(by: 1)
+        second.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the second connection read") { second.idle }
+    }
+
+    func testClosingDoesNotWaitForTheSessionOfARenewalThatIsNotAnswered() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let sessions = Sessions()
+        let asked = Locked(0)
+        let live = TradersPostStream(
+            endpoint: .market, subscriptions: [.quotes(["AAPL"])], options: options(),
+            sessions: {
+                if asked.update({ value -> Int in value += 1; return value }) > 1 {
+                    // Never answers, and does not notice that it is cancelled.
+                    await Task.detached { try? await Task.sleep(nanoseconds: 3_600_000_000_000) }.value
+                }
+
+                return try await sessions.open()
+            },
+            transport: FakeTransport([.connection(connection)]), clock: clock)
+        var iterator = live.makeAsyncIterator()
+
+        connection.push(hello(expiresIn: 900))
+        _ = try await nextEvent(&iterator)
+        await until("the renewal sleep") { clock.isSleeping(for: 720) }
+        await advanceAlive(clock, connection, by: 720)
+        await until("the renewal session request") { asked.value == 2 }
+
+        let closed = expectation(description: "closed")
+        Task { await live.close(); closed.fulfill() }
+        await fulfillment(of: [closed], timeout: 10)
+    }
+
+    func testAnAccountIdIsSentInLowerCaseWhereverItIsGiven() async throws {
+        let one = UUID()
+        let two = UUID()
+        let connection = FakeConnection()
+        let live = stream(FakeTransport([.connection(connection)]), endpoint: .trading, subscriptions: [.ordersAndPositions(accounts: .only([one.uuidString]))])
+        var iterator = live.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe") { connection.sent.count >= 1 }
+        connection.push(subscribed("s1", "sub_1"))
+        _ = try await nextEvent(&iterator)
+
+        try await live.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(addAccounts: [two.uuidString]))
+        try await live.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(removeAccounts: [one.uuidString]))
+        _ = try await live.resync(account: two.uuidString)
+        _ = try await live.subscribe(.orders(accounts: .only([two.uuidString])))
+
+        let sent = try connection.sent.map { try command($0) }
+        guard sent.count == 5 else {
+            await live.close()
+
+            return XCTFail("\(sent)")
+        }
+
+        XCTAssertEqual(sent[0]["accounts"] as? [String], [one.uuidString.lowercased()])
+        XCTAssertEqual(sent[1]["add_accounts"] as? [String], [two.uuidString.lowercased()])
+        XCTAssertEqual(sent[2]["remove_accounts"] as? [String], [one.uuidString.lowercased()])
+        XCTAssertEqual(sent[3]["connection_account_id"] as? String, two.uuidString.lowercased())
+        XCTAssertEqual(sent[4]["accounts"] as? [String], [two.uuidString.lowercased()])
+        await live.close()
+    }
+
+    func testAnUpdateOfARefusedSubscriptionSubscribesAgainAndASecondRefusalCounts() async throws {
+        let connection = FakeConnection()
+        let live = stream(FakeTransport([.connection(connection)]), subscriptions: [.quotes(["AAPL"]), .quotes(["$$$"])])
+        var iterator = live.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribes") { connection.sent.count >= 2 }
+        connection.push(subscribed("s1", "sub_1"))
+        _ = try await nextEvent(&iterator)
+        connection.push(refusal("s2"))
+        _ = try await nextEvent(&iterator)
+
+        try await live.update(StreamSubscriptionHandle(number: 2), StreamSubscriptionChange(addSymbols: ["MSFT"], removeSymbols: ["$$$"]))
+
+        guard connection.sent.count == 3 else {
+            await live.close()
+
+            return XCTFail("nothing was sent for the refused subscription")
+        }
+
+        XCTAssertEqual(try command(connection.sent[2])["op"] as? String, "subscribe")
+
+        // Refused again, and now alone: the stream ends.
+        await live.unsubscribe(StreamSubscriptionHandle(number: 1))
+        connection.push(refusal("s2"))
+        _ = try await nextEvent(&iterator)
+
+        await assertEnds(live, iterator, with: .subscriptionRefused)
+    }
+
+    /// Fails, instead of hanging, when the stream does not end.
+    private func assertEnds(_ live: TradersPostStream, _ iterator: TradersPostStream.Iterator, with kind: TradersPostStreamError.Kind, file: StaticString = #filePath, line: UInt = #line) async {
+        let ended = Locked<TradersPostStreamError.Kind??>(nil)
+        let box = IteratorBox(iterator)
+        let reader = Task {
+            do {
+                while try await box.next() != nil {}
+                ended.update { $0 = .some(nil) }
+            } catch {
+                ended.update { $0 = .some((error as? TradersPostStreamError)?.kind) }
+            }
+        }
+
+        await until("the stream to end", file: file, line: line) { ended.value != nil }
+        XCTAssertEqual(ended.value ?? nil, kind, file: file, line: line)
+        await live.close()
+        await reader.value
+    }
+
+    func testAnUpdateMadeBeforeTheRefusalArrivesIsSentAgain() async throws {
+        let connection = FakeConnection()
+        let live = stream(FakeTransport([.connection(connection)]), subscriptions: [.quotes(["$$$"])])
+        var iterator = live.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe") { connection.sent.count == 1 }
+
+        try await live.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(addSymbols: ["MSFT"], removeSymbols: ["$$$"]))
+        connection.push(refusal("s1"))
+        await until("the corrected subscribe") { connection.sent.count == 2 }
+
+        guard connection.sent.count == 2 else { return await live.close() }
+
+        XCTAssertEqual(try command(connection.sent[1])["symbols"] as? [String], ["MSFT"])
+
+        // The corrected one refused too: nothing changed since, so the stream ends.
+        connection.push(refusal("s1"))
+        await assertEnds(live, iterator, with: .subscriptionRefused)
+    }
+
+    func testEverySubscriptionIsAcceptedWhenThereAreMoreThanTheGatewayTakesAtOnce() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...25).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+
+        connection.push(hello())
+        await until("the first subscribes") { connection.sent.count >= 15 }
+        await clock.settle()
+
+        // The gateway takes 20 commands at once and then 10 a second: fewer go at once, and those are accepted.
+        let atOnce = connection.sent.count
+        XCTAssertEqual(atOnce, 15)
+        for number in 1...15 { connection.push(subscribed("s\(number)", "sub_\(number)")) }
+
+        await pace(clock) { connection.sent.count >= 25 }
+
+        let later = try connection.sent.dropFirst(atOnce).map { try command($0)["id"] as? String }
+        XCTAssertEqual((16...25).filter { !later.contains("s\($0)") }, [], "refused for coming too fast and never asked for again")
+
+        // A limit of the plan is not this one: it is told, and not asked for again.
+        let count = connection.sent.count
+        await handle(#"{"type":"error","ts":"2026-01-02T15:04:07Z","id":"s25","code":"limit_exceeded","message":"Too many subscriptions."}"#, on: connection)
+        await drain(clock)
+
+        XCTAssertFalse(connection.sent.dropFirst(count).contains { $0.contains("\"s25\"") })
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    func testMessagesAreDeliveredWhileCommandsWaitForATurn() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...100).map { .quotes(["S\($0)"]) })
+        let got = Locked(0)
+        let reader = Task {
+            for try await event in live {
+                if case .message(.quote) = event { got.update { $0 += 1 } }
+            }
+        }
+
+        connection.push(hello())
+        await until("the first subscribes") { connection.sent.count >= 15 }
+        await until("the wait for a turn") { clock.isPacing }
+        for _ in 0..<100 { connection.push(quote) }
+        await until("every quote, with the clock standing still") { got.value == 100 }
+        XCTAssertEqual(connection.sent.count, 15, "85 subscribes still wait")
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    /// The ids of the commands count up as the changes are recorded, so they must be written in that order. Threads must collide for
+    /// this to show, so it is tried on many streams, each with fewer changes than go at once.
+    func testChangesMadeAtTheSameTimeReachTheGatewayInTheOrderTheyWereRecorded() async throws {
+        for round in 0..<200 {
+            let (live, _, connection, _, _) = try await liveQuotes()
+            let handle = StreamSubscriptionHandle(number: 1)
+            let updates = (0..<12).map { number in
+                Task.detached { try await live.update(handle, StreamSubscriptionChange(addSymbols: ["S\(number)"])) }
+            }
+
+            for update in updates { try await update.value }
+
+            let ids = try connection.sent.dropFirst().map { try command($0) }
+                .filter { $0["op"] as? String == "modify" }
+                .compactMap { ($0["id"] as? String).flatMap { Int($0.dropFirst()) } }
+            await live.close()
+
+            guard ids == ids.sorted(), ids.count == 12 else {
+                return XCTFail("round \(round): written as \(ids)")
+            }
+        }
+    }
+
+    func testASymbolAddedAfterAnEmptiedSubscriptionLetItsTurnPassSubscribesIt() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...18).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+        let handle = StreamSubscriptionHandle(number: 17)
+
+        connection.push(hello())
+        await until("the first subscribes") { connection.sent.count >= 15 }
+        await until("the wait for a turn") { clock.isPacing }
+        try await live.update(handle, StreamSubscriptionChange(removeSymbols: ["S17"]))
+        // 16 takes its turn, 17 has nothing to write when its own comes, and 18 takes that turn: its command says that 17 was passed.
+        await clock.advance(by: 0.125)
+        await until("16") { connection.sent.count >= 16 }
+        await until("the wait for 17's turn") { clock.isPacing }
+        await clock.advance(by: 0.125)
+        await until("18") { connection.sent.count >= 17 }
+
+        let adding = Task { try await live.update(handle, StreamSubscriptionChange(addSymbols: ["MSFT"])) }
+        await pace(clock) { connection.sent.count >= 18 }
+        try await adding.value
+
+        let sent = try connection.sent.map { try command($0) }
+        XCTAssertEqual(sent.map { $0["id"] as? String }, (Array(1...16) + [18, 17]).map { "s\($0)" })
+        XCTAssertEqual(sent.last?["symbols"] as? [String], ["MSFT"])
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    func testClosingClosesTheSocketOfACommandThatIsStillBeingWritten() async throws {
+        /// A send the peer does not take: it ends only when the socket closes.
+        final class Stuck: StreamConnection, @unchecked Sendable {
+            let inner = FakeConnection()
+            let gate = Latch()
+            let entered = Latch()
+
+            var negotiatedSubprotocol: String? { inner.negotiatedSubprotocol }
+            func receive() async throws -> StreamFrame { try await inner.receive() }
+
+            func send(_ text: String) async throws {
+                entered.raise()
+                await gate.wait()
+                throw URLError(.networkConnectionLost)
+            }
+
+            func close(code: Int, reason: String) async {
+                gate.raise()
+                await inner.close(code: code, reason: reason)
+            }
+        }
+
+        let connection = Stuck()
+        let live = stream(FakeTransport([.custom(connection)]))
+        let reader = Task { for try await _ in live {} }
+
+        connection.inner.push(hello())
+        await connection.entered.wait()
+        let done = Locked(false)
+        let closing = Task {
+            await live.close()
+            done.update { $0 = true }
+        }
+        await until("close to return") { done.value }
+        XCTAssertEqual(connection.inner.clientClosedWith, 1000)
+        connection.gate.raise()
+        await closing.value
+        _ = try? await reader.value
+    }
+
+    func testClosingEndsTheWaitForATurn() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...15).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+
+        connection.push(hello())
+        await until("the first subscribes") { connection.sent.count >= 15 }
+        await clock.settle()
+
+        let done = Locked(false)
+        let adding = Task {
+            _ = try await live.subscribe(.quotes(["MORE"]))
+            done.update { $0 = true }
+        }
+        await until("the caller's command waiting for a turn") { clock.isPacing }
+        XCTAssertEqual(connection.sent.count, 15, "the caller's command waits its turn too")
+
+        await live.close()
+        await until("the wait to end") { done.value }
+        _ = try await adding.value
+        _ = try? await reader.value
+        XCTAssertEqual(connection.sent.count, 15)
+    }
+
+    func testASubscriptionStillWaitingIsNarrowedByAnAccessChange() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let account = "5d1a7c93-0b8e-4a26-b7f4-6e3c9d02a148"
+        let other = "6e2b8da4-1c9f-4b37-8a05-7f4dae13b259"
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, endpoint: .trading, subscriptions: (1...16).map { _ in .orders(accounts: .only([account, other])) })
+        let reader = Task { for try await _ in live {} }
+
+        connection.push(helloListing([account, other]))
+        await until("the first subscribes") { connection.sent.count >= 15 }
+        await until("the wait for a turn") { clock.isPacing }
+        await handle(accessChanged(removed: [account]), on: connection)
+        await clock.advance(by: 1)
+        await until("the last subscribe") { connection.sent.count >= 16 }
+        XCTAssertEqual(try command(connection.sent[15])["accounts"] as? [String], [other])
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    /// The gateway's allowance: 20 commands at once, then 10 a second; a `ping` is free.
+    private struct Allowance {
+        var tokens = 20.0
+        var at: Date
+        var seen = 0
+        var refused: [String] = []
+        var written: [String] = []
+    }
+
+    /// Runs the clock until `done`, answering what arrives as a gateway that enforces its limits does.
+    private func serve(_ connection: FakeConnection, _ clock: ManualClock, _ allowance: inout Allowance, file: StaticString = #filePath, line: UInt = #line, until done: (Allowance) -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(60)
+
+        while Date() < deadline {
+            await clock.settle()
+
+            for text in connection.sent.dropFirst(allowance.seen) {
+                allowance.seen += 1
+                let sent = try command(text)
+                guard let op = sent["op"] as? String, op != "ping", let id = sent["id"] as? String else { continue }
+
+                allowance.tokens = min(20, allowance.tokens + clock.now.timeIntervalSince(allowance.at) * 10)
+                allowance.at = clock.now
+
+                guard allowance.tokens >= 1 else {
+                    allowance.refused.append(id)
+                    connection.push(refusal(id, "limit_exceeded"))
+                    continue
+                }
+
+                allowance.tokens -= 1
+                allowance.written.append(op)
+
+                if op == "subscribe" { connection.push(subscribed(id, "sub_\(id.dropFirst())")) }
+            }
+
+            if done(allowance) { return }
+
+            if clock.isPacing { await clock.advance(by: 0.125) }
+        }
+
+        XCTFail("the gateway did not get what was expected: \(allowance.written.count) commands", file: file, line: line)
+    }
+
+    func testAHundredSubscriptionsAndEighteenWithdrawnAtOnceStayUnderTheGatewaysLimits() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...100).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+        var allowance = Allowance(at: clock.now)
+        let start = clock.now
+
+        connection.push(hello())
+        try await serve(connection, clock, &allowance) { $0.written.count == 100 }
+        XCTAssertLessThan(clock.now.timeIntervalSince(start), 15)
+
+        let withdrawing = (1...18).map { number in Task { await live.unsubscribe(StreamSubscriptionHandle(number: number)) } }
+        try await serve(connection, clock, &allowance) { $0.written.count == 118 }
+
+        for task in withdrawing { await task.value }
+
+        XCTAssertEqual(allowance.written.filter { $0 == "unsubscribe" }.count, 18)
+        XCTAssertEqual(allowance.refused, [])
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    func testAReconnectAsksForTwentyFiveUnderTheGatewaysLimitsAndOneWithdrawnWhileWaitingNeedsNoCommand() async throws {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(first), .connection(second)]), clock: clock, subscriptions: (1...25).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+        var allowance = Allowance(at: clock.now)
+
+        first.push(hello())
+        try await serve(first, clock, &allowance) { $0.written.count == 25 }
+        first.closeFromServer(1012)
+
+        await until("the back-off sleep") { clock.isSleeping(for: 1) }
+        await clock.advance(by: 1)
+        await until("the second connect") { second.read }
+
+        allowance = Allowance(at: clock.now)
+        second.push(hello())
+        await until("the first of them") { second.sent.count >= 15 }
+        await live.unsubscribe(StreamSubscriptionHandle(number: 25))
+        try await serve(second, clock, &allowance) { $0.written.count == 24 }
+
+        await drain(clock)
+
+        XCTAssertFalse(second.sent.contains { $0.contains("\"s25\"") })
+        XCTAssertEqual(allowance.refused, [])
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    func testAReauthorizeGoesAheadOfTheSubscriptionsThatWait() async throws {
+        let connection = FakeConnection()
+        let clock = ManualClock()
+        let live = stream(FakeTransport([.connection(connection)]), clock: clock, subscriptions: (1...400).map { .quotes(["S\($0)"]) })
+        let reader = Task { for try await _ in live {} }
+        var allowance = Allowance(at: clock.now)
+
+        // Renewed after 10 seconds, about the 95th of the 400: behind the others it would not be written before the last of them. A busy
+        // machine is late with the renewal by some commands, never by 300.
+        connection.push(hello(expiresIn: 20))
+        await until("the renewal's sleep") { clock.isSleeping(for: 10) }
+        try await serve(connection, clock, &allowance) { $0.written.filter { $0 == "subscribe" }.count == 400 }
+
+        XCTAssertTrue(allowance.written.contains("reauthorize"))
+        XCTAssertEqual(allowance.refused, [])
+        await live.close()
+        _ = try? await reader.value
+    }
+
+    func testAConnectionThatOpensAfterCloseIsClosed() async throws {
+        let connection = FakeConnection()
+        let transport = LateTransport(connection)
+        let sessions = Sessions()
+        let live = TradersPostStream(endpoint: .market, subscriptions: [.quotes(["AAPL"])], sessions: { try await sessions.open() }, transport: transport, clock: ManualClock())
+        let reader = Task { for try await _ in live {} }
+
+        await until("the connect") { transport.waiting }
+        await live.close()
+        transport.open()
+
+        await until("the close of the late connection") { connection.clientClosedWith != nil }
+        _ = try? await reader.value
+    }
+
+    // MARK: access.changed
+
+    private func account(_ id: String, _ mode: String = "live") -> String {
+        #"{"connection_account_id":"\#(id)","mode":"\#(mode)","broker_slug":"alpaca","platform_broker_slug":"alpaca","channels":["quotes"]}"#
+    }
+
+    private func helloListing(_ ids: [String]) -> String {
+        let accounts = ids.map { account($0) }.joined(separator: ",")
+
+        return hello().replacingOccurrences(of: #""accounts":[]"#, with: #""accounts":[\#(accounts)]"#)
+    }
+
+    private func accessChanged(removed: [String] = [], added: [String] = [], mode: String = "live") -> String {
+        let gone = removed.map { #"{"connection_account_id":"\#($0)","mode":"\#(mode)","reason":"disconnected"}"# }.joined(separator: ",")
+        let came = added.map { account($0) }.joined(separator: ",")
+
+        return #"{"type":"access.changed","ts":"2026-01-02T15:04:07Z","added":[\#(came)],"removed":[\#(gone)],"grant_version":2}"#
+    }
+
+    /// A market stream of `subscriptions` on two connections, the first after a `hello` with `accounts` and every `subscribe` answered.
+    private func granted(_ subscriptions: [StreamSubscription], accounts: [String], answered: Bool = true) async throws -> (TradersPostStream, TradersPostStream.Iterator, FakeConnection, FakeConnection, ManualClock) {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(first), .connection(second)]), clock: clock, subscriptions: subscriptions)
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(helloListing(accounts))
+        _ = try await nextEvent(&iterator)
+        await until("the subscribes") { first.sent.count >= subscriptions.count }
+
+        if answered {
+            for number in 1...subscriptions.count {
+                first.push(subscribed("s\(number)", "sub_\(number)"))
+                _ = try await nextEvent(&iterator)
+            }
+        }
+
+        return (stream, iterator, first, second, clock)
+    }
+
+    /// The `subscribe`s the second connection was sent after a `hello` with `accounts`.
+    private func replayed(_ iterator: inout TradersPostStream.Iterator, _ first: FakeConnection, _ second: FakeConnection, _ clock: ManualClock, accounts: [String], count: Int) async throws -> [[String: Any]] {
+        first.closeFromServer(1006)
+        _ = try await nextEvent(&iterator)
+        await until("the back-off sleep") { clock.isSleeping(for: 1) }
+        await clock.advance(by: 1)
+        second.push(helloListing(accounts))
+        _ = try await nextEvent(&iterator)
+        await until("the replay") { second.idle && second.sent.count >= count }
+
+        return try second.sent.map { try command($0) }
+    }
+
+    func testARemovedAccountIsNotAskedForAgainAndNothingElseIsTouched() async throws {
+        let mine = StreamSubscription.quotes(["AAPL"], accounts: .only(["kept", "gone"]))
+        var (stream, iterator, first, second, clock) = try await granted([mine, .quotes(["MSFT"]), .quotes(["TSLA"], accounts: .only(["kept"]))], accounts: ["kept", "gone"])
+
+        first.push(accessChanged(removed: ["gone"]))
+        _ = try await nextEvent(&iterator)
+        // It comes back: the gateway does not widen what it narrowed, so neither does the replay.
+        first.push(accessChanged(added: ["gone"]))
+        _ = try await nextEvent(&iterator)
+
+        let sent = try await replayed(&iterator, first, second, clock, accounts: ["kept", "gone"], count: 3)
+
+        XCTAssertEqual(sent.map { $0["accounts"] as? [String] }, [["kept"], nil, ["kept"]])
+        XCTAssertEqual(mine.accounts, .only(["kept", "gone"]))
+        await stream.close()
+    }
+
+    func testAnAccountStillListedInAnotherModeIsKept() async throws {
+        var (stream, iterator, first, second, clock) = try await granted([.quotes(["AAPL"], accounts: .only(["both"]))], accounts: [])
+
+        first.push(accessChanged(added: ["both"]))
+        _ = try await nextEvent(&iterator)
+        first.push(accessChanged(removed: ["both"], mode: "paper"))
+        _ = try await nextEvent(&iterator)
+
+        let sent = try await replayed(&iterator, first, second, clock, accounts: ["both"], count: 1)
+
+        XCTAssertEqual(sent.first?["accounts"] as? [String], ["both"])
+        await stream.close()
+    }
+
+    func testTheLastAccountRemovedLeavesTheSourcesOrNothing() async throws {
+        var (stream, iterator, first, second, clock) = try await granted(
+            [.quotes(["AAPL"], accounts: .only(["gone"]), sources: ["massive"]), .quotes(["MSFT"], accounts: .only(["gone"]))], accounts: ["gone"])
+
+        first.push(accessChanged(removed: ["gone"]))
+        _ = try await nextEvent(&iterator)
+
+        let sent = try await replayed(&iterator, first, second, clock, accounts: [], count: 1)
+
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(sent.first?["symbols"] as? [String], ["AAPL"])
+        XCTAssertEqual(sent.first?["sources"] as? [String], ["massive"])
+        XCTAssertNil(sent.first?["accounts"])
+        await stream.close()
+    }
+
+    func testAnAccountRemovedWhileDisconnectedIsSeenAtTheHello() async throws {
+        var (stream, iterator, first, second, clock) = try await granted([.quotes(["AAPL"], accounts: .only(["kept", "gone", "never"]))], accounts: ["kept", "gone"])
+
+        let sent = try await replayed(&iterator, first, second, clock, accounts: ["kept"], count: 1)
+
+        // An id no `hello` listed is left for the server to refuse.
+        XCTAssertEqual(sent.first?["accounts"] as? [String], ["kept", "never"])
+        await stream.close()
+    }
+
+    func testWithNoAccountLeftAtTheHelloTheRefusalTellsTheCaller() async throws {
+        var (stream, iterator, first, second, clock) = try await granted([.quotes(["AAPL"], accounts: .only(["gone"]))], accounts: ["gone"])
+
+        let sent = try await replayed(&iterator, first, second, clock, accounts: [], count: 1)
+
+        XCTAssertEqual(sent.first?["accounts"] as? [String], ["gone"])
+        second.push(refusal("s1"))
+        guard case .message(.error) = try await nextEvent(&iterator) else { return XCTFail("expected the refusal first") }
+
+        do {
+            _ = try await nextEvent(&iterator)
+            XCTFail("expected the stream to end")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .subscriptionRefused)
+        }
+
+        await stream.close()
+    }
+
+    func testASubscribeUnderWayWhenAccessChangedIsSentAgainNarrowed() async throws {
+        var (stream, iterator, first, _, _) = try await granted([.quotes(["AAPL"], accounts: .only(["kept", "gone"]))], accounts: ["kept", "gone"], answered: false)
+
+        first.push(accessChanged(removed: ["gone"]))
+        _ = try await nextEvent(&iterator)
+        first.push(refusal("s1").replacingOccurrences(of: "validation_failed", with: "not_found"))
+        await until("the narrowed subscribe") { first.sent.count >= 2 }
+        XCTAssertEqual(try command(try XCTUnwrap(first.sent.last))["accounts"] as? [String], ["kept"])
+        first.push(subscribed("s1", "sub_1"))
+
+        guard case .message(.subscribed) = try await nextEvent(&iterator) else { return XCTFail("the refusal was reported") }
+
+        XCTAssertEqual(first.sent.count, 2)
+        await stream.close()
+    }
+
+    func testARefusedModifyIsNotSentAgainAfterAReconnect() async throws {
+        let (stream, events, first, second, clock) = try await liveQuotes()
+        var iterator = events
+
+        try await stream.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(addSymbols: ["NOPE"], removeSymbols: ["AAPL"]))
+        let modify = try command(try XCTUnwrap(first.sent.last))
+        first.push(refusal(try XCTUnwrap(modify["id"] as? String)))
+        _ = try await nextEvent(&iterator)
+
+        try await reconnect(&iterator, first, second, clock)
+
+        XCTAssertEqual(second.sent.count, 1)
+        XCTAssertEqual(try command(try XCTUnwrap(second.sent.first))["symbols"] as? [String], ["AAPL"])
+
+        await stream.close()
+    }
+
+    func testAQuotesSubscriptionWithNoSymbolAndNoSourceIsRefused() async throws {
+        let connection = FakeConnection()
+        let live = stream(FakeTransport([.connection(connection)]))
+
+        do {
+            _ = try await live.subscribe(.quotes([]))
+            XCTFail("an empty quotes subscription was added")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .invalidCommand)
+        }
+
+        do {
+            _ = try await live.subscribe(.quotes([], sources: ["massive"]))
+            XCTFail("a quotes subscription with sources and no symbol was added")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .invalidCommand)
+        }
+
+        await live.close()
+
+        let unused = FakeConnection()
+        unused.push(hello())
+        let transport = FakeTransport([.connection(unused)])
+        var iterator = stream(transport, subscriptions: [.quotes([])]).makeAsyncIterator()
+
+        do {
+            _ = try await iterator.next()
+            XCTFail("a stream of an empty quotes subscription started")
+        } catch let error as TradersPostStreamError {
+            XCTAssertEqual(error.kind, .invalidCommand)
+        }
+
+        XCTAssertEqual(transport.connects.count, 0)
+    }
+
+    func testRemovingTheLastSymbolOfASubscriptionWithSourcesHoldsItBack() async throws {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(first), .connection(second)]), clock: clock, subscriptions: [.quotes(["AAPL"], sources: ["massive"])])
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe") { first.sent.count >= 1 }
+        first.push(subscribed("s1", "sub_1"))
+        _ = try await nextEvent(&iterator)
+
+        try await stream.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(removeSymbols: ["AAPL"]))
+        try await reconnect(&iterator, first, second, clock)
+        XCTAssertEqual(second.sent, [], "the gateway requires symbols for quotes, sources or not")
+
+        await stream.close()
+    }
+
+    /// The gateway reads a list left out as "all" and refuses an empty one: a filter that matched nothing must not subscribe to everything.
+    func testAnEmptyListTheCallerGaveIsSentAndOneLeftOutIsNot() async throws {
+        let connection = FakeConnection()
+        let subscriptions: [StreamSubscription] = [
+            .quotes(["AAPL"], sources: []),
+            .orders(assetClasses: [], events: []),
+            .quotes(["AAPL"]),
+            .ordersAndPositions(),
+        ]
+        let stream = stream(FakeTransport([.connection(connection)]), subscriptions: subscriptions)
+        var iterator = stream.makeAsyncIterator()
+
+        connection.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribes") { connection.sent.count >= 4 }
+        let sent = try connection.sent.map { try command($0) }
+
+        XCTAssertEqual(sent[0]["sources"] as? [String], [])
+        XCTAssertEqual(sent[1]["asset_classes"] as? [String], [])
+        XCTAssertEqual(sent[1]["events"] as? [String], [])
+
+        for body in sent[2...] {
+            XCTAssertNil(body["sources"])
+            XCTAssertNil(body["asset_classes"])
+            XCTAssertNil(body["events"])
+        }
+
+        await stream.close()
+    }
+
+    func testARefusedChangeOfAccountsIsTakenBack() async throws {
+        let first = FakeConnection()
+        let second = FakeConnection()
+        let clock = ManualClock()
+        let stream = stream(FakeTransport([.connection(first), .connection(second)]), clock: clock, endpoint: .trading, subscriptions: [.ordersAndPositions(accounts: .only(["a1"]))])
+        var iterator = stream.makeAsyncIterator()
+
+        first.push(hello())
+        _ = try await nextEvent(&iterator)
+        await until("the subscribe") { first.sent.count >= 1 }
+        first.push(subscribed("s1", "sub_1"))
+        _ = try await nextEvent(&iterator)
+
+        try await stream.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(addAccounts: ["a2"], removeAccounts: ["a1"]))
+        let modify = try command(try XCTUnwrap(first.sent.last))
+        first.push(refusal(try XCTUnwrap(modify["id"] as? String)))
+        _ = try await nextEvent(&iterator)
+
+        try await reconnect(&iterator, first, second, clock)
+
+        XCTAssertEqual(try command(try XCTUnwrap(second.sent.first))["accounts"] as? [String], ["a1"])
+
+        await stream.close()
+    }
+
+    func testAnEmptiedQuotesSubscriptionIsNotSentUntilItHasASymbolAgain() async throws {
+        let (stream, events, first, second, clock) = try await liveQuotes()
+        var iterator = events
+
+        try await stream.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(removeSymbols: ["AAPL"]))
+        try await reconnect(&iterator, first, second, clock)
+        XCTAssertEqual(second.sent, [], "a subscribe with no symbol is refused, and that ends the stream")
+
+        try await stream.update(StreamSubscriptionHandle(number: 1), StreamSubscriptionChange(addSymbols: ["MSFT"]))
+        await until("the subscribe") { second.sent.count >= 1 }
+        let subscribe = try command(try XCTUnwrap(second.sent.first))
+        XCTAssertEqual(subscribe["op"] as? String, "subscribe")
+        XCTAssertEqual(subscribe["id"] as? String, "s1")
+        XCTAssertEqual(subscribe["symbols"] as? [String], ["MSFT"])
+
+        await stream.close()
     }
 
     func testUpdateUnsubscribeAndResyncAddressTheServerSubscriptionOfThisConnection() async throws {
@@ -1523,6 +2682,61 @@ final class StreamingTests: XCTestCase {
         await stream.close()
     }
 
+    // MARK: what is left of a connection
+
+    func testASubscribeAfterAFatalCloseIsRefusedWhileTheSocketIsStillClosing() async throws {
+        let inner = FakeConnection()
+        let connection = SlowClose(inner)
+        let stream = stream(FakeTransport([.custom(connection)]))
+        var iterator = stream.makeAsyncIterator()
+
+        inner.push(hello())
+        _ = try await nextEvent(&iterator)
+        inner.closeFromServer(4403)
+
+        await until("the close of the socket") { connection.closing }
+        await assertSubscribeRefused(stream)
+        connection.release()
+    }
+
+    func testASubscribeAfterTheOnlySubscriptionWasRefusedIsRefusedWhileTheSocketIsStillClosing() async throws {
+        let inner = FakeConnection()
+        let connection = SlowClose(inner)
+        let stream = stream(FakeTransport([.custom(connection)]), subscriptions: [.quotes(["$$$"])])
+        var iterator = stream.makeAsyncIterator()
+
+        inner.push(hello())
+        _ = try await nextEvent(&iterator)
+        inner.push(refusal("s1"))
+        _ = try await nextEvent(&iterator)
+
+        await until("the close of the socket") { connection.closing }
+        await assertSubscribeRefused(stream)
+        connection.release()
+    }
+
+    func testAConnectionThatEndedLeavesNothingOnTheStopLatch() async throws {
+        let connections = (0..<3).map { _ in FakeConnection() }
+        let transport = FakeTransport(connections.map { .connection($0) })
+        let sessions = Sessions()
+        let clock = ManualClock()
+        let runner = StreamRunner(endpoint: .market, subscriptions: [], options: options(), sessions: { try await sessions.open() }, transport: transport, clock: clock)
+        let running = Task { await runner.run() }
+
+        for index in 0..<2 {
+            connections[index].closeFromServer(1006)
+            let event = try await runner.queue.pop()
+            guard case .reconnecting(let reconnect) = event else { return XCTFail("expected reconnecting, got \(String(describing: event))") }
+            await until("the back-off sleep") { clock.isSleeping(for: reconnect.delay) && runner.stop.pendingCallbacks >= 1 }
+            XCTAssertEqual(runner.stop.pendingCallbacks, 1, "the wait of the back-off and nothing of the connections before it")
+            await clock.advance(by: reconnect.delay)
+        }
+
+        runner.stop.raise()
+        runner.queue.finish()
+        await running.value
+    }
+
     // MARK: real frames
 
     func testEveryFrameTheRealGatewaySentDecodesToItsTypeWithTheFactsEverySDKAsserts() throws {
@@ -1582,8 +2796,8 @@ final class StreamingTests: XCTestCase {
 
     // MARK: refused subscriptions
 
-    private func refusal(_ id: String) -> String {
-        #"{"type":"error","ts":"2026-01-02T15:04:07Z","id":"\#(id)","code":"validation_failed","message":"None of the symbols is valid."}"#
+    private func refusal(_ id: String, _ code: String = "validation_failed") -> String {
+        #"{"type":"error","ts":"2026-01-02T15:04:07Z","id":"\#(id)","code":"\#(code)","message":"None of the symbols is valid."}"#
     }
 
     func testARefusedSubscriptionWithNoOtherEndsTheStreamAfterTheMessage() async throws {
@@ -1668,6 +2882,8 @@ final class StreamingTests: XCTestCase {
         let before = sessions.opened
         await advanceAlive(clock, second, by: 740)
         await until("a renewal that failed") { sessions.opened > before }
+        // The clock moves only once the retry sleeps beside the heartbeat: a sleep parked after that would never come due.
+        await until("the back-off of the renewal") { clock.sleeping >= 2 }
         sessions.failure = nil
         await advanceAlive(clock, second, by: 60)
         await until("the reauthorize") { second.sent.contains { $0.contains("reauthorize") } }
