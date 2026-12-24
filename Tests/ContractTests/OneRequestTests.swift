@@ -16,6 +16,17 @@ private final class DropsTheSecondRequest: @unchecked Sendable {
     private let listener: Int32
     private let lock = NSLock()
     private var count = 0
+    private var accepted = 0
+
+    private var dropped = 0
+
+    /// The connection the second request came on, from 1: the first one, or the client reused nothing and could send nothing again.
+    var droppedConnection: Int {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return dropped
+    }
 
     var received: Int {
         lock.lock()
@@ -49,18 +60,23 @@ private final class DropsTheSecondRequest: @unchecked Sendable {
             while true {
                 let connection = accept(listener, nil, nil)
                 if connection < 0 { return }
-                Thread.detachNewThread { [self] in serve(connection) }
+                lock.lock()
+                accepted += 1
+                let ordinal = accepted
+                lock.unlock()
+                Thread.detachNewThread { [self] in serve(connection, ordinal) }
             }
         }
     }
 
-    private func serve(_ connection: Int32) {
+    private func serve(_ connection: Int32, _ ordinal: Int) {
         defer { close(connection) }
 
         while readRequest(connection) {
             lock.lock()
             count += 1
             let number = count
+            if number == 2 { dropped = ordinal }
             lock.unlock()
 
             if number == 2 { return }
@@ -98,29 +114,34 @@ private final class DropsTheSecondRequest: @unchecked Sendable {
 final class OneRequestTests: XCTestCase {
     private let id = "00000000-0000-4000-8000-000000000001"
 
-    private func assertSentOncePerCall(_ write: (TradersPostClient) async throws -> Void) async throws {
+    private func assertSentOncePerCall(_ write: (TradersPostClient, RequestOptions?) async throws -> Void) async throws {
         let server = DropsTheSecondRequest()
         let client = try TradersPostClient(token: "t", baseURL: URL(string: "http://127.0.0.1:\(server.port)")!, timeout: 10)
 
-        _ = try? await write(client)
+        _ = try? await write(client, nil)
+        let started = Date()
 
         do {
-            try await write(client)
+            try await write(client, nil)
             XCTFail("the second call was answered")
         } catch let error as TradersPostError {
+            XCTAssertEqual(error.kind, .connection, "\(error)")
             XCTAssertTrue(error.outcomeUnknown, "\(error)")
             XCTAssertFalse(error.retryable, "\(error)")
         }
 
+        // Told from the client's timeout of 10 seconds: the call does not wait for it.
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5, "seconds until the failure was reported")
         XCTAssertEqual(server.received, 2, "requests sent by two calls")
+        XCTAssertEqual(server.droppedConnection, 1, "the second call reused the connection")
     }
 
     func testAnOrderOnAReusedConnectionThatDiesIsNotSentAgain() async throws {
-        try await assertSentOncePerCall { _ = try await $0.orders.create(id: self.id, body: CreateOrderInput(symbol: "AAPL", side: .buy, orderType: .market)) }
+        try await assertSentOncePerCall { _ = try await $0.orders.create(id: self.id, body: CreateOrderInput(symbol: "AAPL", side: .buy, orderType: .market), options: $1) }
     }
 
     func testACancelOnAReusedConnectionThatDiesIsNotSentAgain() async throws {
-        try await assertSentOncePerCall { _ = try await $0.orders.cancel(id: self.id, orderId: "order-1") }
+        try await assertSentOncePerCall { _ = try await $0.orders.cancel(id: self.id, orderId: "order-1", options: $1) }
     }
 
     func testAWalkEndsOnACursorThatRepeats() async throws {

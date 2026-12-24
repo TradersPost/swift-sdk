@@ -22,7 +22,8 @@ public struct StreamGateway: Sendable, Hashable {
     ///   without a query, fragment or credentials.
     public init(_ value: String) throws {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        let invalid = TradersPostError(kind: .configuration, message: "the gateway URL \"\(text)\" is not a ws, wss, http or https address without a query, fragment or credentials")
+        // The value is left out: what is refused may hold a password or a key.
+        let invalid = TradersPostError(kind: .configuration, message: "the gateway URL is not a ws, wss, http or https address without a query, fragment or credentials")
 
         guard let components = URLComponents(string: text),
               let scheme = components.scheme?.lowercased(),

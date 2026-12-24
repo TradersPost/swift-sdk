@@ -8,14 +8,14 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | Swift Package Manager (product and module `TradersPost`) |
 | Requires | Swift 6.0 or newer (tools 6.0); macOS 12, iOS 15, tvOS 15, watchOS 8 or newer, or Linux. Built and tested with Swift 6.0 and 6.1 on Linux, and on macOS. |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.4.0 is published to the Swift Package Index. |
+| Status | **Preview.** Version 0.5.0 is published to the Swift Package Index. |
 
 ## Install
 
 Add the repository as a Swift Package Manager dependency:
 
 ```swift
-.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.4.0")
+.package(url: "https://github.com/TradersPost/traderspost-swift-sdk", from: "0.5.0")
 ```
 
 Then add the one library product to your target: `.product(name: "TradersPost", package: "traderspost-swift-sdk")`, and `import TradersPost`. It is the only product: Linux streaming needs nothing more.
@@ -74,19 +74,26 @@ token for [Authentication](#authentication): the account of the person who appro
    comes from the authorization server you asked (the `iss` of RFC 9207). A redirect that repeats `state`, `iss` or `code` is refused.
    When the person said no, or anything is wrong, it raises `OAuthError`, and the code is not used.
 5. **Trade the code for tokens** with `try await oauth.exchange(code:redirectURI:codeVerifier:)` and the code verifier. A code works once: using it twice is an
-   `invalid_grant` that also revokes the tokens it gave. If the call ends in a connection or timeout error, the server may already have
+   `invalid_grant` that also revokes the tokens it gave. If the call ends without an answer (a connection or timeout error, or a call
+   you cancelled or aborted), or with an answer that cannot be used (a proxy's 5xx, not JSON, too large), the server may already have
    spent the code: start the sign-in again rather than send it twice.
 6. **Use the access token** as the token of the client, where you would pass a personal API token ([Authentication](#authentication)).
 7. **Renew it** with `try await oauth.refresh(refreshToken:)` before it ends (`tokens.isExpired(margin:)` (the margin is in seconds) says when). The refresh token changes at each renewal:
    **store the new one**, and keep the tokens like passwords. A renewal may ask for fewer scopes than the approval gave, never more.
-   After a connection or timeout error the old refresh token may already be spent, and sending a spent one again revokes the whole
-   grant: if the renewal fails that way, sign the person in again instead of retrying with it.
+   A renewal that ends without an answer (a connection or timeout error, or a call you cancelled or aborted), or with an answer that
+   cannot be used (a proxy's 5xx, not JSON, too large), may already have spent the old refresh token, and sending a spent one again
+   revokes the whole grant: sign the person in again instead of retrying with it.
    A program that renews by itself (a token provider) therefore forgets the refresh token before it sends it, and keeps the new tokens in
-   memory before it stores them, so a failure of either step never sends a spent token.
+   memory before it stores them, so a failure of either step never sends a spent token. It lets a renewal that has started finish and
+   keeps its tokens, also when the caller that needed them gives up or the program is about to end.
+   Programs that share one stored token need a lock that all of them take. Under it, each reads the stored tokens again and renews only
+   if those have expired. It stores them **without** the refresh token before it sends it, so none is there to be sent twice, and stores
+   the new tokens before it lets the lock go. If the renewal fails, it puts the old token back and never sends it again itself: another
+   program, or a restart, may try it once. A program that finds no refresh token signs the person in again.
 
 The tokens come back as `TokenSet`. The SDK does not store them, does not renew them by itself and does not listen for the
 redirect: your app does, in the way its kind of app does it (a web page, a command line tool on a loopback address, a private-use
-address scheme on a phone). Printing a `TokenSet` or turning it into JSON (`json_encode`, `JSON.stringify`) leaves the
+address scheme on a phone). Printing a `TokenSet` or turning it into JSON leaves the
 tokens out on purpose, so store the access token, the refresh token, the expiry and the scopes yourself
 (in an encrypted store, like a password) and rebuild the `TokenSet` from them with `TokenSet(accessToken: accessToken, refreshToken: refreshToken, scopes: scopes, expiresAt: expiresAt)`.
 
@@ -166,13 +173,18 @@ do {
 
 [`Examples/OAuthSignIn/main.swift`](Examples/OAuthSignIn/main.swift) is compiled by CI.
 
-**On Linux, two limits of Foundation matter here.** A `URLSession` you pass as `session:` follows redirects as you configured it, because Foundation on Linux ignores a delegate set for one task: a redirect on a token request would send the secret on. Leave `session:` out, or give a session whose own delegate refuses redirects. Without `session:` the helpers use a session that never follows one, on every platform. And a wrong secret sent as HTTP Basic (`.clientSecretBasic`) answers `invalid_client` with status 401 and the `WWW-Authenticate` header in `challenge`, but with a generic `description`, since Foundation on Linux does not hand over the body of that answer. Apple platforms, and `.clientSecretPost`, give the server's own text.
+**On Linux, two limits of Foundation matter here.** A `URLSession` you pass as `session:` follows redirects as you configured it, because Foundation on Linux ignores a delegate set for one task: a redirect on a token request would send the secret on. And `URLSession` there may send a refresh token twice, which revokes the sign-in. So on Linux give `OAuthConfig` no session of your own: leave `session:` unset. If you need one (a proxy, certificate pinning), make a new session, whose delegate refuses redirects, for each refresh or exchange. Without `session:` the helpers use a session that never follows one, on every platform. And a wrong secret sent as HTTP Basic (`.clientSecretBasic`) answers `invalid_client` with status 401 and the `WWW-Authenticate` header in `challenge`, but with a generic `description`, since Foundation on Linux does not hand over the body of that answer. Apple platforms, and `.clientSecretPost`, give the server's own text.
 
 **A token that changes while the program runs.** `tokenProvider:` takes the place of `token:`: the client asks your closure before every
 request and before every streaming session, keeps no value and refreshes nothing. Keep the `TokenSet`, refresh it when it `isExpired` and
 return `accessToken`. A refresh token works once, and sending a spent one revokes the grant: do one refresh at a time (an actor with one
 task for it), forget the refresh token before you send it (a refresh that fails may have spent it, so the person signs in again), and keep
-the new tokens in memory before you store them (a store that fails leaves the program with the good ones).
+the new tokens in memory before you store them (a store that fails leaves the program with the good ones). A refresh or a code exchange
+that ends in a cancellation, a timeout, a connection error or an answer that cannot be used (a `5xx` of a proxy, not JSON, too large) may
+have reached the server: count the token or the code as spent. Before the program ends, wait for a running refresh (`finishRefresh()`),
+or the new tokens are lost. Several processes that share one stored refresh token take a lock around the refresh, read the stored tokens
+again once they have it, and refresh only if those have expired. Under the lock, store the tokens without the refresh token before you send
+it, and store the new ones after; if the refresh fails, put the old one back, but never send it again from this process.
 
 ```swift
 actor Tokens {
@@ -194,24 +206,40 @@ actor Tokens {
         guard let spent = unsent else { throw SignInAgain() }
         unsent = nil // never sent twice
 
-        let task = Task { [oauth] in try await oauth.refresh(refreshToken: spent) }
+        // A task of its own, which no call's cancellation or deadline ends, and which stores what it got.
+        let task = Task {
+            defer { refreshing = nil }
+            let new = try await oauth.refresh(refreshToken: spent)
+            keep(new)
+
+            return new
+        }
         refreshing = task
-        defer { refreshing = nil }
-        tokens = try await task.value // in memory first
-        unsent = tokens.refreshToken
+
+        return try await task.value.accessToken
+    }
+
+    /// Await this before the program ends.
+    func finishRefresh() async {
+        _ = await refreshing?.result
+    }
+
+    private func keep(_ new: TokenSet) {
+        tokens = new // in memory first
+        unsent = new.refreshToken
 
         do {
-            try save(tokens) // your storage
+            try save(new) // your storage
         } catch {
             print("The new tokens are not stored: \(error)")
         }
-
-        return tokens.accessToken
     }
 }
 
 let store = Tokens(oauth: oauth, tokens: tokens, save: save)
 let client = try TradersPostClient(tokenProvider: { try await store.accessToken() })
+// ... your calls ...
+await store.finishRefresh()
 ```
 
 A provider that throws or returns an empty token fails the call with a `.configuration` error before anything is sent, with its error as
@@ -294,7 +322,7 @@ let client = try TradersPostClient(
     token: "...",                          // default: the TRADERSPOST_TOKEN environment variable
     tokenProvider: nil,                    // instead of token: a closure that answers the token to send now
     baseURL: nil,                          // default: https://api.traderspost.io
-    timeout: 30,                           // seconds a request may wait for the API
+    timeout: 30,                           // seconds a whole request may take
     session: nil,                          // your own URLSession (proxy, pinning, tests)
     userAgentSuffix: "my-app/2.0",         // added to traderspost-swift/<version>
     trustedCertificates: nil,              // a private CA: try TrustedCertificates(contentsOf:)
@@ -307,9 +335,9 @@ let client = try TradersPostClient(
 |---|---|---|
 | `tokenProvider` | none | In place of `token`, never with it: asked for the access token before every request and every streaming session. |
 | `baseURL` | `https://api.traderspost.io` | Point the client at a local or staging API with this option. |
-| `timeout` | `30` | Seconds a request may go without the API answering, for the headers and for the body: a body that stalls after the headers is cut and throws a `.timeout` error (`isTimeout`). |
-| `session` | its own `URLSession` | A session you pass is yours to configure and invalidate; the client invalidates the one it made when it is released. |
-| `userAgentSuffix` | none | Text added after `traderspost-swift/<version>` in the `User-Agent` of every request (`my-app/2.0`). It is the one way to add to it: `User-Agent` cannot be set in the `headers` of a call. |
+| `timeout` | `30` | Seconds a whole request may take, from asking the `tokenProvider` to the end of the body: one that has not finished by then, its answer still arriving included, is cut and throws a `.timeout` error (`isTimeout`). On Linux it is rounded up to whole seconds, at least 1. More than a day is a day. |
+| `session` | its own `URLSession` | A session you pass is yours to configure and invalidate; the client invalidates the one it made when it is released. The one it makes keeps no cache and no cookies, so no answer is stored or served again. The client follows no redirect (the 3xx is the error of the call); on Linux, a session you pass follows redirects as you configured it, so give it a delegate that refuses them. It must not send a request again by itself (a `URLProtocol` of yours that retries): an order it sends twice may be placed twice. A write that gets no answer through your session is always `outcomeUnknown` and not `retryable`, since the SDK cannot see what the session already sent. |
+| `userAgentSuffix` | none | Text added after `traderspost-swift/<version>` in the `User-Agent` of every request (`my-app/2.0`). It is the one way to add to it: `User-Agent` cannot be set in the `headers` of a call, and neither can `Host`. |
 | `gatewayURL` | the address the session names | Streams only: connect to this gateway (`wss://relay.internal:8443`) instead of the address a session names; its scheme, host and port replace the session's, a path on it (`https://proxy.example/tp`) is kept in front of the stream path, `http`/`https` mean `ws`/`wss`. A value with a query or credentials throws a configuration error. |
 | `trustedCertificates` | none | Certificate authorities to trust besides the system's, for requests and `client.stream`. Apple platforms for requests (on Linux add the CA to the system store); `client.stream` takes it on Linux too. Not together with `session:` (a session is yours: give it `TrustedCertificates.sessionDelegate()`). |
 | `responseObserver` | none | Called with a `ResponseInfo` (`status`, lowercased `headers`, `requestId`, `idempotentReplayed`) for every answer, success or not, so a successful call's request id or an idempotent replay can be logged. |
@@ -364,7 +392,7 @@ Pass `trustedCertificates: try TrustedCertificates(contentsOf: url)` (PEM or DER
 
 ## Pagination
 
-A list call answers one page: `data` holds the items and `pagination.nextCursor` the cursor of the next page. To walk every item without handling cursors, use the `listAll` form of a list method. It answers a `PagedItems<Item>`, an `AsyncSequence` of the items. It requests a page only when the loop needs one, so you can stop early and the requests stop with you: nothing is read ahead, and no helper collects everything (each page is one request, so you decide how many to make). It keeps the filters you set, `limit` sets the size of a page, and the walk ends when the API says there is no next page or a page repeats its cursor. An error from the API throws from the loop.
+A list call answers one page: `data` holds the items and `pagination.nextCursor` the cursor of the next page. To walk every item without handling cursors, use the `listAll` form of a list method. It answers a `PagedItems<Item>`, an `AsyncSequence` of the items. It requests a page only when the loop needs one, so you can stop early and the requests stop with you: nothing is read ahead, and no helper collects everything (each page is one request, so you decide how many to make). It keeps the filters you set, `limit` sets the size of a page, and the walk ends when the API says there is no next page or a page repeats its cursor. An error from the API throws from the loop. Quotes and the expirations and strikes of options are not paged, so there is no next page to ask for: a call quotes at most 25 symbols, and strikes are the 12 rows nearest the current price unless you ask for more (200 at most).
 
 ```swift
 for try await strategy in client.strategies.listAll(owned: true, limit: 100) {
@@ -382,7 +410,7 @@ Every operation takes a `RequestOptions` as its last argument, after its own arg
 |---|---|
 | `timeout` | This call's deadline, for the headers **and** the body, instead of the client's. In seconds. |
 | `idempotencyKey` | A write only: the key this call is sent with, instead of the random one. A read or a preview given one is an invalid-argument error, since a key means nothing there. The `idempotencyKey:` argument wins when both are given. The error is a `TradersPostError` of kind `.invalidArgument`. |
-| `headers` | Extra request headers for this call (a trace id). `Authorization`, `Content-Type`, `Accept`, `User-Agent` and `Idempotency-Key` are the SDK's (add to the User-Agent with the client's own option): naming one is an invalid-argument error, and nothing is sent. The error is a `TradersPostError` of kind `.invalidArgument`. |
+| `headers` | Extra request headers for this call (a trace id). `Authorization`, `Content-Type`, `Accept`, `User-Agent` and `Idempotency-Key` are the SDK's (add to the User-Agent with the client's own option): naming one is an invalid-argument error, and nothing is sent. `Host` is the SDK's too. The error is a `TradersPostError` of kind `.invalidArgument`. |
 | `onResponse` | A callback that receives the status, the headers and the request id of the final answer, an error answer included. |
 | Cancelling: cancelling the task | A read then throws `CancellationError`; a write that may have been sent throws a `TradersPostError` with `outcomeUnknown` (see below). |
 
@@ -393,7 +421,7 @@ let order = try await client.orders.create(
     options: RequestOptions(
         timeout: 5,                          // this call's deadline in seconds, for the headers and the body
         idempotencyKey: "signal-4711",       // a write only; the `idempotencyKey:` argument wins when both are given
-        headers: ["X-Trace-Id": traceId],    // extra headers; never Authorization, Content-Type, Accept, User-Agent or Idempotency-Key
+        headers: ["X-Trace-Id": traceId],    // extra headers; never Authorization, Content-Type, Accept, User-Agent, Host or Idempotency-Key
         onResponse: { info in print(info.status, info.requestId ?? "") }
     )
 )
@@ -438,7 +466,7 @@ do {
 
 Every call throws one type, `TradersPostError`. Its `kind` says what went wrong, and the other members carry what the API answered.
 
-There is one kind for each status in the table below, and any other status has its own kind, so no refusal is lost. Connection, timeout, configuration and invalid-argument errors are not answers of the API: nothing answered, or nothing was sent.
+There is one kind for each status in the table below, and any other status has its own kind, so no refusal is lost. Connection, timeout, configuration and invalid-argument errors are not answers of the API: no whole answer arrived, or nothing was sent.
 
 | Status | `kind` | When |
 |---|---|---|
@@ -453,7 +481,7 @@ There is one kind for each status in the table below, and any other status has i
 | 5xx | `.server` | the API or a broker behind it failed |
 | any other (405, 410, 413, ...) | `.other`, with the status kept in `status` | a refusal without a kind of its own |
 | 2xx | `.decoding` | the answer cannot be read as what the operation documents |
-| none | `.connection` | no answer: refused, reset, DNS, TLS |
+| none | `.connection` | no whole answer arrived: refused, reset, cut off, DNS, TLS |
 | none | `.timeout` (`isTimeout`) | the deadline passed, before the headers or while the body was read |
 | none | `.configuration` | the client was built without a token, or with an option that cannot work: nothing was sent |
 | none | `.invalidArgument` | an argument the client refuses before sending it: nothing was sent |
@@ -489,14 +517,22 @@ What an error holds (the status, the headers, the body and the problem only when
 | `requestId` | the id to quote to TradersPost support (the problem's, else the `X-Request-Id` header) |
 | `retryAfter` | how long the API asked to wait, from `Retry-After` as seconds or as an HTTP date (a `TimeInterval`; `nil` when absent) |
 | `headers` | all the headers of the answer |
-| `rawBody` | the body of the answer exactly as it came |
-| `idempotencyKey` | for a write, the `Idempotency-Key` it was sent with (yours, or the one the SDK made), also when no answer came; empty for a read |
+| `rawBody` | the body of the answer, not parsed |
+| `idempotencyKey` | for a write, the `Idempotency-Key` it was sent with (yours, or the one the SDK made), also when no whole answer came; empty for a read |
 | `retryable` | advice: whether sending the same call again is safe (below) |
 | `outcomeUnknown` | whether a write may have been applied (below) |
 
 `underlying` is the failure underneath (a `URLError` for a connection or timeout error). The scopes a 403 lists are in `error.problem?.requiredScopes`. When an answer cannot be read, the kind is `.decoding`, the message names where (`data[2].side: ...`) and `underlying` is the `DecodingError`. An answer to a write that cannot be read has `outcomeUnknown` true. Cancelling the task of a read, or of a write that was not sent yet, throws `CancellationError`. Cancelling a write that may have been sent throws a `TradersPostError` (kind `.connection`, `underlying` a `CancellationError`) with its `idempotencyKey` and `outcomeUnknown` true.
 
-`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer: a problem body that says `outcome_unknown: true` marks a write so on any status, a `4xx` included, as is a write answered `409` `idempotency_in_progress`, and a read and a preview never are; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
+One write does not answer its first result again. A `client.strategies.rotateWebhook` whose answer has no URL throws the kind `.secretNotReplayed` (`code` `secret_not_replayed`, `outcomeUnknown` false): the rotation was applied. A repeated key answers that way, as the new URL is a secret the API does not keep for a replay. Read it with `client.strategies.getWebhook`. Do not rotate again with a new key, which replaces the URL again.
+
+An error of a successful answer keeps its body in `rawBody`, except for the calls whose answer is a secret (`strategies.getWebhook`, `strategies.rotateWebhook`, a stream session): there `rawBody` and `underlying` are nil for a 2xx answer, and the message says the body is left out. No message of the SDK repeats what a successful answer said. Of a compressed error answer that could not be unpacked, `rawBody` may be empty, partial or still packed (on Linux it is nil, as the status is).
+
+A write that gets no answer is a `.connection` or `.timeout` error with `outcomeUnknown` true unless the request was certainly not sent, which the SDK can only know of its own session (on Linux it cannot see that even there, so a connection that could not be opened, a host that is not found included, leaves a write unknown too): through a `session:` of yours it is always `outcomeUnknown` true and not `retryable`. Your session must not send a write again by itself, as an order sent twice may be placed twice. A write whose error answer is cut off is `outcomeUnknown` true too, as is one answered by a `5xx` whose compressed body cannot be read. An error that is not the system's (`URLError`, a POSIX or CFNetwork error) is not kept in `underlying`, because printing it would print what it holds: the message names its domain and code.
+
+With a `tokenProvider`, the call's `timeout` covers it too. A provider that does not answer in time ends the call with a `.timeout` error that says nothing was sent: `outcomeUnknown` is false and repeating the call is safe, an order included.
+
+`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer: a problem body that says `outcome_unknown: true` marks a write so on any status, a `4xx` included, as is a write answered `409` `idempotency_in_progress` (or a `409` whose body names no code), and a read and a preview never are; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
 
 ## Retries and idempotency
 
@@ -508,7 +544,10 @@ the whole answer, headers and body.
 Every write (`POST`, `PUT`, `PATCH`, `DELETE`) carries an `Idempotency-Key`: a random UUID for each call, or yours (`idempotencyKey:` on the call). The error of a
 failed write names the key it was sent with (`error.idempotencyKey`). To repeat a write, send it again with the **same** key: the API answers the first
 result if the call was applied and applies it once if not, so nothing is done twice. A new key is a new call. The API keeps a key for 24 hours and answers a
-repeated key with the first result and the header `Idempotent-Replayed: true`. A call that failed before anything was applied does not use its key up. When
+repeated key with the first result and the header `Idempotent-Replayed: true`. One answer is not repeated in full: the new URL of a rotated
+strategy webhook is a secret, so a repeated key of that call says the rotation was applied and leaves the URL out, and the SDK reports it as an
+error with the code `secret_not_replayed`. Read the URL with the get-webhook call (`GET /v1/strategies/{id}/webhook`); do not
+rotate again with a new key, which replaces the URL again. A call that failed before anything was applied does not use its key up. When
 the answer says the key is kept (`Idempotency-Key-Kept: true`) the call may have been applied: the same key is refused with a `409`
 `idempotency_in_progress` until the first call is settled, so read the state first. A missed order is better than a duplicate one.
 
@@ -527,7 +566,7 @@ do {
 `error.retryable` is **advice only**, and the SDK never acts on it. It is true only where repeating the same call (a write: with the same idempotency key)
 is safe:
 
-- A read: after a `429`, `502`, `503` or `504`, and when no answer came (a timeout included).
+- A read: after a `429`, `502`, `503` or `504`, and when no whole answer came (a timeout included).
 - A write: only after a `429`, after a `503` that carries `Retry-After` and does not say `outcome_unknown` or `Idempotency-Key-Kept: true`, and after a
   connection that failed before the request was sent (host not found, connection refused).
 - A write that reaches a broker (placing, modifying or cancelling an order, cancelling all orders, closing a position, closing all positions, and the
@@ -537,22 +576,22 @@ is safe:
   state, then decide), and for every other `4xx`.
 
 `error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer. A problem body that says
-`outcome_unknown: true` marks a write unknown on **any** status, a `422` included. It is also true for a write after a timeout, a lost connection or a
-stalled body once the request was sent, a success answer that cannot be read, a `408`, or a bare `502`, `503` or `504` (a `503` without `Retry-After`,
-or one that says `Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write
+`outcome_unknown: true`, or an answer with `Idempotency-Key-Kept: true`, marks a write unknown on **any** status, a `422` or a `500` included. It is also true for a write after a timeout, a lost connection or a
+stalled body once the request was sent, a success answer that cannot be read, a `408`, or a bare `502`, `503` or `504` (a `503` without `Retry-After`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write
 that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`) and a `408` leave the outcome unknown,
-whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for a read or a preview (a dry run
-changes nothing), whatever the answer says, nor for a failure before the request was sent, nor for a `429` or another `4xx` whose body does not say it
+whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. A `5xx` whose
+compressed body cannot be read leaves any write of unknown outcome, also with `Retry-After`: the unread body may have said so. It is never true for a read or a preview (a dry run
+changes nothing), whatever the answer says, nor for a failure before the request was sent, nor for a `429` or another `4xx` whose body and headers do not say it
 (one exception, below), and never together with the advice to retry. **When the
 outcome is unknown the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.**
 
-The exception is a write answered `409` `idempotency_in_progress`: its outcome is unknown too, because the answer does not say whether the first
-call was applied. It comes when a key is used again while the first call is still running (also when the HTTP library underneath sent the same request
+The exception is a write answered `409` `idempotency_in_progress`, or a `409` whose body names no code: its outcome is unknown too, because the answer does not say whether the first
+call was applied. That code comes when a key is used again while the first call is still running (also when the HTTP library underneath sent the same request
 a second time over a connection that had died), or when the key was kept by a call that may have been applied. With `Retry-After` the first call is
 still running: wait that long and send the same request with the same key. Without `Retry-After` the same key is not run again: read the state, and
 only if the change did not happen send it with a new key.
 
-Pass your own `idempotencyKey:` when you may call from more than one place. A preview (a dry run) changes nothing and is sent without an `Idempotency-Key`.
+Pass your own `idempotencyKey:` when you may call from more than one place. A preview (a dry run) changes nothing and is sent without an `Idempotency-Key`. An empty key is replaced by a random one.
 
 ## The HTTP answer
 
@@ -691,7 +730,10 @@ A subscription names what to watch:
 
 Every subscription is sent again after each reconnect, so you subscribe once. A subscription over the limits of your plan is refused.
 
-`await stream.add(.quotes(["TSLA"]))` (or `subscribe`) subscribes while connected; `unsubscribe(_:)` and `update(_:_:)` take the handle it returned.
+The gateway limits how fast commands may arrive, so the SDK paces what it sends: more than 15 subscriptions take a moment to start (100
+take about 11 seconds), and so they do again after a reconnect. Those already accepted deliver meanwhile.
+
+`try await stream.add(.quotes(["TSLA"]))` (or `subscribe`) subscribes while connected, and throws once the stream has ended; `unsubscribe(_:)` and `update(_:_:)` take the handle it returned.
 
 ### TradersPost Paper accounts
 
@@ -737,13 +779,15 @@ so a `seq` that skips means you missed something: ask for new snapshots.
 
 The market and the trading stream of one client share a session: one session response holds a ticket for each endpoint, so the stream that connects first opens it and the other takes its own ticket from it when it asks within 10 seconds and the ticket has more than 10 seconds left. A session request that fails is not remembered, and there is one renewal per session.
 
+After `access.changed` the stream goes on with the accounts that are left, and an account that comes back must be subscribed again. A subscription with no account left and no source is dropped.
+
 ### Close codes and refusals
 
 | Close | Means | The stream |
 |---|---|---|
 | `4403` | access removed (a revoked token, a lost scope) | stops with an error, no retry |
 | `4400` | protocol error | stops with an error, no retry |
-| `4410` | idle: nothing subscribed, or no ping answered | ends that endpoint for good |
+| `4410` | idle: nothing subscribed, or no ping answered | reconnects while you have a subscription there; otherwise ends that endpoint (a new subscribe opens it again, unless it was the last one and the stream has ended) |
 | `4409` | a newer connection of yours replaced this one | stops with an error (both endpoints, when one stream carries both), unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
 | any other (`1006`, `4401`, `4408`, `4429`, `4500`, `4503`, `4509`...) | the connection ended | reconnects with the back-off, new session |
 
@@ -757,7 +801,7 @@ A subscription the server refuses (an `error` in answer to a subscribe) ends the
 accepted and no pending subscription. While another subscription is live, the refusal arrives as a message and the stream goes on. Either way the
 error says which subscription was refused.
 
-A `TradersPostStreamError` ends the stream for a connection that must not be retried (`4400`, `4403`), for `4409` (set `StreamOptions.reconnectWhenReplaced` to reconnect), and for a refused session or handshake. `4410` ends the sequence normally after `.ended(.idle)`. When the server refuses a `subscribe` and no other subscription is accepted or waiting, the stream yields the `.message(.error)` and then fails with kind `.subscriptionRefused` (`subscription` says which); while another one is live, the refusal is only the message. A handshake the gateway refuses with an HTTP 4xx ends the stream except 408, 425 and 429, which are retried (a 401 is retried once, with a new session).
+A `TradersPostStreamError` ends the stream for a connection that must not be retried (`4400`, `4403`), for `4409` (set `StreamOptions.reconnectWhenReplaced` to reconnect), and for a refused session or handshake. `4410` (idle) reconnects while something is subscribed; with nothing subscribed the sequence ends normally after `.ended(.idle)`, and `subscribe` then throws. When the server refuses a `subscribe` and no other subscription is accepted or waiting, the stream yields the `.message(.error)` and then fails with kind `.subscriptionRefused` (`subscription` says which); while another one is live, the refusal is only the message. A handshake the gateway refuses with an HTTP 4xx ends the stream except 408, 425 and 429, which are retried (a 401 is retried once, with a new session).
 
 ### Slow readers
 
@@ -766,14 +810,14 @@ latest, and `minIntervalMs` paces them further). Between the socket and your cod
 Orders, positions and snapshots are never dropped silently. A reader that stays far behind is handled by the server, which sends only the latest quote
 of each symbol and, at a backlog of about 2 MiB, closes the socket with `4509`; the stream reconnects and the snapshots bring you up to date.
 
-Events wait in a queue of `StreamOptions.queueLimit` (1000). When it is full the SDK stops reading the socket until you catch up, so no message is lost and memory is bounded.
+Events wait in a queue of `StreamOptions.queueLimit` (1000). When it is full the SDK takes no more from the connection until you catch up, so no message is dropped from the queue. On Apple platforms it stops reading the socket. On Linux, frames are still read and up to 10,000 more wait; past that the connection is closed with `4509`, and the stream connects again and recovers from the snapshots.
 
 ### Closing
 
-Close the stream when you are done: it closes the sockets with `1000`, ends every wait and releases its tasks or threads. Closing it twice
-is safe. A ticket or a token is never written to an error message, a message or a log.
+Close the stream when you are done: it closes the sockets, ends every wait and releases its tasks or threads. Closing it twice
+is safe. The SDK never writes a ticket or a token to an error message, a message or a log.
 
-Leaving the loop (`break`, cancelling the task) closes the connection; `await stream.close()` does it from anywhere.
+`await stream.close()` closes the connection, from anywhere; so does cancelling the task that reads it. Leaving the loop with `break` does not close it while you still hold the stream.
 
 ### Testing
 
@@ -828,7 +872,7 @@ func accountName(from resource: any AccountResourceProtocol) async throws -> Str
 }
 
 struct FakeAccount: AccountResourceProtocol {
-    func get(options: RequestOptions?) async throws -> AccountDetails { /* a model decoded from JSON */ }
+    func get(options: RequestOptions) async throws -> AccountDetails { /* a model decoded from JSON */ }
 }
 ```
 
@@ -847,6 +891,8 @@ To build a `TradersPostError` in a double, use its public `init(kind:status:code
 - **Decimal amounts (quantities, prices) are strings**, so nothing is rounded on the way; see [Decimals](#decimals).
 - **Errors are `application/problem+json`** (RFC 9457) with a stable `code` (`error.code`): switch on it, never on
   the message.
+- **Do not log webhook URLs or stream tickets.** The object you ask for holds the real value, and what your program logs is up to
+  it. Anyone with a webhook URL can send signals to the strategy.
 - **The SDK never retries a call.** It sends each call once; the `retryable` and `outcome_unknown` flags of an error are advice for you to act
   on, spelled as the language does (see [Retries and idempotency](#retries-and-idempotency)).
 

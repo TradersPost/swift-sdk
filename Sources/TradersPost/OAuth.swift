@@ -122,8 +122,10 @@ public struct OAuthConfig: Sendable, CustomStringConvertible, CustomDebugStringC
     public var clientAuth: ClientAuthMethod?
     /// Sends the requests, for a proxy or a test. The default (nil) is the SDK's own session, which never follows a redirect: a token
     /// request is never repeated at another address, since it carries a secret. A session of yours is yours to configure: on Apple
-    /// platforms a redirect is refused for the request, but on Linux the session follows redirects as configured, so pass none, or a
-    /// session whose delegate refuses redirects. An answer that is still a 3xx is an ``OAuthError`` of code `badResponse`.
+    /// platforms a redirect is refused for the request, but on Linux the session follows redirects as configured. An answer that is
+    /// still a 3xx is an ``OAuthError`` of code `badResponse`.
+    /// On Linux, leave this unset: `URLSession` there may send a refresh token twice, which revokes the sign-in. If you need a session
+    /// (a proxy, certificate pinning), make a new one, whose delegate refuses redirects, for each refresh or exchange.
     public var session: URLSession?
     /// Seconds a request may take in all before it fails with a timeout error: more than 0 and finite, and capped at 3600 (``OAuth/maxTimeout``).
     /// ``OAuth/init(_:)`` refuses 0, a negative number, NaN and infinity with a `configuration` error.
@@ -520,13 +522,14 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
 
     /// Makes the helpers for an app. Throws a `configuration` error for a base URL or an endpoint that is empty or not an https address (http is
     /// accepted for `localhost`, `127.0.0.1` and `[::1]` only), that has user information, or that has a space, a control character or a
-    /// backslash; for a secret method without a secret; and for a timeout that is not more than 0 and finite. A timeout over 3600 seconds is 3600.
+    /// backslash; for a base URL with a query or a fragment; for a secret method without a secret; and for a timeout that is not more than 0 and finite. A timeout over 3600 seconds is 3600.
     public init(_ config: OAuthConfig) throws {
         var base = config.baseURL ?? TradersPostClient.defaultBaseURL.absoluteString
         while base.hasSuffix("/") { base.removeLast() }
 
-        guard Self.isSecureAddress(base) else {
-            throw TradersPostError.configuration("The base URL of the OAuth helpers must be an https address with no user information, space, control character or backslash (http only for localhost, 127.0.0.1 and [::1]).")
+        // An issuer has no query and no fragment (RFC 8414): the paths are added after it.
+        guard Self.isSecureAddress(base), !base.contains("?"), !base.contains("#") else {
+            throw TradersPostError.configuration("The base URL of the OAuth helpers must be an https address with no user information, query, fragment, space, control character or backslash (http only for localhost, 127.0.0.1 and [::1]).")
         }
 
         for (name, address) in [("authorizationEndpoint", config.authorizationEndpoint), ("tokenEndpoint", config.tokenEndpoint), ("registrationEndpoint", config.registrationEndpoint)] {
@@ -616,7 +619,7 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
         let metadata: OAuthMetadata = try await getJSON(base + "/.well-known/oauth-authorization-server")
 
         guard metadata.issuer == base else {
-            throw OAuthError(code: OAuthError.badResponse, description: "The server describes itself as \(metadata.issuer.isEmpty ? "no issuer" : metadata.issuer), not \(base).", status: 200)
+            throw OAuthError(code: OAuthError.badResponse, description: "The server describes itself as \(Self.otherIssuer(metadata.issuer, than: base)), not \(base).", status: 200)
         }
 
         return metadata
@@ -828,6 +831,7 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
 
     /// Trades the code for tokens. A code works once: using it again is an `invalid_grant` that also revokes what it issued.
     /// `redirectURI` is the one of the authorization request, exactly; `codeVerifier` is the one of the ``AuthorizationRequest``.
+    /// After a cancellation, a timeout, a connection error or an answer that cannot be used, count the code as spent.
     public func exchange(code: String, redirectURI: String, codeVerifier: String, resource: String? = nil) async throws -> TokenSet {
         guard !code.isEmpty, !redirectURI.isEmpty else {
             throw TradersPostError(kind: .invalidArgument, message: "An exchange needs the code and the redirect URI.")
@@ -846,6 +850,7 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
 
     /// Renews the access token. The refresh token rotates: store the one in the result. A server that answers none keeps the old one
     /// valid, so the result carries it. `scopes` asks for fewer scopes than the grant has; a scope the grant never had is an `invalid_scope`.
+    /// After a cancellation, a timeout, a connection error or an answer that cannot be used, count the refresh token as spent.
     public func refresh(refreshToken: String, scopes: [Scope] = [], resource: String? = nil) async throws -> TokenSet {
         guard !refreshToken.isEmpty else {
             throw TradersPostError(kind: .invalidArgument, message: "A refresh needs the refresh token.")
@@ -857,6 +862,13 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
         if let resource, !resource.isEmpty { form.append(("resource", resource)) }
 
         return try await token(form, previousRefresh: refreshToken)
+    }
+
+    /// What to call an issuer that is not `base`, without quoting the answer: only the slash that is all that differs is said.
+    private static func otherIssuer(_ issuer: String, than base: String) -> String {
+        if issuer.isEmpty { return "no issuer" }
+
+        return issuer == base + "/" ? base + "/" : "another issuer"
     }
 
     /// The most seconds an `expires_in` or a `Retry-After` is believed: ten years. The code is spent when the answer arrives, so a field of
@@ -924,7 +936,7 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
         }
 
         if let type = answer.tokenType, !type.isEmpty, type.lowercased() != "bearer" {
-            throw OAuthError(code: OAuthError.badResponse, description: "The token answer is of type \(type): the SDK handles bearer tokens only.", status: 200)
+            throw OAuthError(code: OAuthError.badResponse, description: "The token answer is not of type bearer: the SDK handles bearer tokens only.", status: 200)
         }
 
         let refreshToken = Self.nonEmpty(answer.refreshToken) ?? previousRefresh
@@ -984,6 +996,8 @@ public struct OAuth: Sendable, CustomStringConvertible, CustomDebugStringConvert
         request.timeoutInterval = config.timeout
         #endif
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // As the client's requests: Foundation leaves a body compressed when `Content-Encoding` is a list.
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         request.setValue("traderspost-swift/\(tradersPostSDKVersion)", forHTTPHeaderField: "User-Agent")
 
         return request
@@ -1065,12 +1079,48 @@ private final class RequestGuard: NSObject, URLSessionDataDelegate, @unchecked S
     private var answer: HTTPURLResponse?
     private var overflowed = false
     private var late = false
+    private var shared = false
     private var continuation: CheckedContinuation<(Data, HTTPURLResponse), any Error>?
+
+    /// What stops a task, for one that is not yet started. A task of the caller's session (`shared`) tells this delegate of its data too.
+    func bound(limit: Int, deadline: UInt64, shared: Bool = false) {
+        self.limit = limit
+        self.deadline = deadline
+        self.shared = shared
+    }
+
+    /// The deadline passed with no data to notice it by.
+    func expire() {
+        lock.lock()
+        late = true
+        lock.unlock()
+    }
+
+    /// Why the guard cancelled the task, when it did.
+    func stopped(_ host: String) -> (any Error)? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        if overflowed {
+            return OAuthError(code: OAuthError.badResponse, description: "The answer of \(host) is larger than \(limit) bytes.", status: answer?.statusCode ?? 0)
+        }
+
+        return late ? TradersPostError(kind: .timeout, message: "The OAuth request to \(host) did not finish in time.") : nil
+    }
+
+    /// What a task that did not end well had received all the same: whole tokens, or the whole of a refusal.
+    var whole: (Data, HTTPURLResponse)? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard !overflowed, let answer, OAuthTransport.isWhole(collected, of: answer) || OAuthTransport.isRefusal(collected, of: answer) else { return nil }
+
+        return (collected, answer)
+    }
 
     /// Runs the request on `session`, whose delegate this is.
     func run(_ session: URLSession, _ request: URLRequest, limit: Int, deadline: UInt64) async throws -> (Data, HTTPURLResponse) {
-        self.limit = limit
-        self.deadline = deadline
+        bound(limit: limit, deadline: deadline)
         let task = session.dataTask(with: request)
 
         return try await withTaskCancellationHandler {
@@ -1113,7 +1163,9 @@ private final class RequestGuard: NSObject, URLSessionDataDelegate, @unchecked S
             late = true
             stop = true
         } else {
-            stop = false
+            // Foundation never ends a task of the caller's session that a `Basic` challenge answers, and asks no delegate about it: the
+            // refusal is all here, so the task is ended.
+            stop = shared && OAuthTransport.isRefusal(collected, of: answer)
         }
 
         lock.unlock()
@@ -1122,16 +1174,22 @@ private final class RequestGuard: NSObject, URLSessionDataDelegate, @unchecked S
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+        if let why = stopped(task.originalRequest?.url?.host ?? "") {
+            lock.lock()
+            let waiting = continuation
+            continuation = nil
+            lock.unlock()
+            waiting?.resume(throwing: why)
+
+            return
+        }
+
         lock.lock()
         let waiting = continuation
         continuation = nil
         let outcome: Result<(Data, HTTPURLResponse), any Error>
 
-        if overflowed {
-            outcome = .failure(OAuthError(code: OAuthError.badResponse, description: "The answer of \(task.originalRequest?.url?.host ?? "") is larger than \(limit) bytes.", status: answer?.statusCode ?? 0))
-        } else if late {
-            outcome = .failure(TradersPostError(kind: .timeout, message: "The OAuth request to \(task.originalRequest?.url?.host ?? "") did not finish in time."))
-        } else if let error {
+        if let error, (error as? URLError)?.code == .cancelled || !OAuthTransport.isWhole(collected, of: answer) {
             outcome = .failure(error)
         } else if let answer {
             outcome = .success((collected, answer))
@@ -1186,6 +1244,53 @@ private final class OAuthTransport: Sendable {
         self.trustedCertificates = trustedCertificates
     }
 
+    /// Whether the whole of a JSON object has arrived with a 2xx status: the connection may break after it, and the tokens in it are
+    /// valid. An object that was cut anywhere does not parse.
+    static func isWhole(_ data: Data, of response: HTTPURLResponse?) -> Bool {
+        guard let response, (200..<300).contains(response.statusCode) else { return false }
+
+        return foreignJSON(data) is [String: Any]
+    }
+
+    /// Whether the whole of a JSON object has arrived with a 401 or a 407.
+    static func isRefusal(_ data: Data, of response: HTTPURLResponse?) -> Bool {
+        guard let response, [401, 407].contains(response.statusCode) else { return false }
+
+        return foreignJSON(data) is [String: Any]
+    }
+
+    #if canImport(FoundationNetworking)
+    /// The answer of `request` on a session of the caller, within `deadline`: Foundation there never ends some tasks (a `Basic`
+    /// challenge), and the timeouts of the session are the caller's, so the task is cancelled when the time is up.
+    private static func data(for request: URLRequest, on session: URLSession, guard refusal: RequestGuard, deadline: UInt64) async throws -> (Data, URLResponse) {
+        let exchange = Task { try await session.data(for: request, delegate: refusal) }
+        let now = DispatchTime.now().uptimeNanoseconds
+        let timer = Task {
+            try await Task.sleep(nanoseconds: deadline > now ? deadline - now : 0)
+            refusal.expire()
+            exchange.cancel()
+        }
+        defer { timer.cancel() }
+
+        return try await withTaskCancellationHandler {
+            try await exchange.value
+        } onCancel: {
+            exchange.cancel()
+        }
+    }
+    #endif
+
+    /// What `call` answers. A failure that is not the system's may hold anything a client of the caller put in it: only its class is said.
+    private static func answer<Value>(of host: String, _ call: () async throws -> Value) async throws -> Value {
+        do {
+            return try await call()
+        } catch let error where !(error is URLError || error is CancellationError) {
+            let raised = error as NSError
+
+            throw TradersPostError(kind: .connection, message: "The OAuth request to \(host) failed: the HTTP client failed with \(raised.domain) (code \(raised.code))")
+        }
+    }
+
     /// Reads the answer as it arrives and stops at `limit` bytes with a bad response, or at `timeout` seconds in all with a timeout
     /// error: a server that drips its body cannot keep the call for longer than that.
     func send(_ request: URLRequest, timeout: TimeInterval, limit: Int) async throws -> (Data, HTTPURLResponse) {
@@ -1207,16 +1312,33 @@ private final class OAuthTransport: Sendable {
             if session == nil { used.finishTasksAndInvalidate() }
         }
 
+        #if !canImport(FoundationNetworking)
+        var data = Data()
+        var begun: HTTPURLResponse?
+        #endif
+
         do {
             #if canImport(FoundationNetworking)
             // Foundation on Linux has no `bytes(for:)`. Without a session of the caller, the answer is collected by the delegate of
-            // the session, which stops at the limit and the deadline. A session of the caller cannot be given that delegate (Foundation
-            // there ignores the delegate of one task), so its answer is read whole and then measured: its own timeouts bound it.
+            // the session, which stops at the limit and the deadline. On a session of the caller the same delegate is that of the one
+            // task: Foundation there tells it of the data, so the same limit and deadline stop it.
             if session == nil {
                 return try await refusal.run(used, request, limit: limit, deadline: deadline)
             }
 
-            let (whole, response) = try await used.data(for: request, delegate: refusal)
+            refusal.bound(limit: limit, deadline: deadline, shared: true)
+            let whole: Data
+            let response: URLResponse
+
+            do {
+                (whole, response) = try await Self.answer(of: host) { try await Self.data(for: request, on: used, guard: refusal, deadline: deadline) }
+            } catch {
+                // Whole tokens before the task failed: the old refresh token is spent, so they are taken. A whole refusal says why.
+                if !Task.isCancelled, let kept = refusal.whole { return kept }
+                if let why = refusal.stopped(host) { throw why }
+
+                throw error
+            }
 
             guard let http = response as? HTTPURLResponse else {
                 throw TradersPostError(kind: .connection, message: "The OAuth request to \(host) failed: the answer is not HTTP.")
@@ -1228,7 +1350,8 @@ private final class OAuthTransport: Sendable {
 
             return (whole, http)
             #else
-            let (stream, response) = try await used.bytes(for: request, delegate: session == nil ? nil : refusal)
+            let own = session
+            let (stream, response) = try await Self.answer(of: host) { try await used.bytes(for: request, delegate: own == nil ? nil : refusal) }
 
             guard let http = response as? HTTPURLResponse else {
                 throw TradersPostError(kind: .connection, message: "The OAuth request to \(host) failed: the answer is not HTTP.")
@@ -1238,7 +1361,7 @@ private final class OAuthTransport: Sendable {
                 throw OAuthError(code: OAuthError.badResponse, description: "The answer of \(host) is larger than \(limit) bytes.", status: http.statusCode)
             }
 
-            var data = Data()
+            begun = http
 
             for try await byte in stream {
                 if DispatchTime.now().uptimeNanoseconds > deadline {
@@ -1255,6 +1378,9 @@ private final class OAuthTransport: Sendable {
             return (data, http)
             #endif
         } catch let error as URLError {
+            #if !canImport(FoundationNetworking)
+            if !Task.isCancelled, let begun, Self.isWhole(data, of: begun) { return (data, begun) }
+            #endif
             if error.code == .cancelled, !Task.isCancelled, let challenged = refusal.challenged { return (Data(), challenged) }
             if error.code == .cancelled || Task.isCancelled { throw CancellationError() }
 

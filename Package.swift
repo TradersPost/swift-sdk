@@ -20,7 +20,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/vapor/websocket-kit.git", from: "2.16.2"),
-        .package(url: "https://github.com/apple/swift-nio-ssl.git", from: "2.25.0"),
+        .package(url: "https://github.com/apple/swift-nio-ssl.git", from: "2.26.0"),
         // The SHA-256 of the OAuth code challenge where CryptoKit is not part of the platform.
         .package(url: "https://github.com/apple/swift-crypto.git", from: "3.0.0"),
         // Only the tests: the in-process WebSocket gateway of the streaming tests.

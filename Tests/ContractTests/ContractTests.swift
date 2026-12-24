@@ -8,7 +8,7 @@ import Glibc
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import TradersPost
+@testable import TradersPost
 
 private let token = "contract-test-token"
 private let strategy = UUID(uuidString: "5d0a3c7e-1b2f-4e8a-9c64-0f7a2b1d3e55")!
@@ -24,6 +24,14 @@ private struct Recorded: Decodable {
     let query: [String: String]
     let body: String
 }
+
+/// Whether a connection failure may be what a request that was already sent ends with, whatever its code: Foundation on Linux sends a
+/// request again when the reused connection dies.
+#if canImport(FoundationNetworking)
+private let anyFailureMayFollowASend = true
+#else
+private let anyFailureMayFollowASend = false
+#endif
 
 final class ContractTests: XCTestCase {
     private func baseURL() throws -> URL {
@@ -404,7 +412,8 @@ final class ContractTests: XCTestCase {
 
         let error = await failure { try await refused.strategies.enable(id: strategy) }
         XCTAssertEqual(error.kind, .connection)
-        XCTAssertTrue(error.retryable)
+        XCTAssertEqual(error.retryable, !anyFailureMayFollowASend)
+        XCTAssertEqual(error.outcomeUnknown, anyFailureMayFollowASend)
         XCTAssertNotNil(error.idempotencyKey)
         XCTAssertNotNil(error.underlying)
     }
@@ -462,6 +471,33 @@ final class ContractTests: XCTestCase {
         configuration.protocolClasses = [StubProtocol.self]
 
         return try TradersPostClient(token: "any", baseURL: baseURL, session: URLSession(configuration: configuration))
+    }
+
+    /// A repeated key of rotate-webhook answers that it was applied, and leaves the new URL out: it is a secret.
+    func testAReplayedRotationWithoutItsURLSaysToReadItAndNotThatTheOutcomeIsUnknown() async throws {
+        let body = #"{"dry_run":false,"result":{"applied":true,"replayed":true,"message":"This change was already applied."},"preview":null}"#
+        let client = try stubbed(headers: ["Idempotent-Replayed": "true", "X-Request-Id": "req_1", "Content-Type": "application/json"], body: body)
+
+        let error = await failure { try await client.strategies.rotateWebhook(id: strategy, idempotencyKey: "rotate-1") }
+
+        XCTAssertEqual(error.code, "secret_not_replayed", "\(error)")
+        XCTAssertEqual(error.status, 200)
+        XCTAssertEqual(error.requestId, "req_1")
+        XCTAssertEqual(error.headers["idempotent-replayed"], "true")
+        XCTAssertEqual(error.idempotencyKey, "rotate-1")
+        XCTAssertFalse(error.retryable)
+        XCTAssertFalse(error.outcomeUnknown, "the rotation was applied")
+        XCTAssertTrue(error.message.contains("getWebhook"), error.message)
+    }
+
+    func testAFirstOrAReplayedRotationThatCarriesTheURLAnswersIt() async throws {
+        let body = #"{"dry_run":false,"result":{"webhook_id":"wh_1","url":"https://example.test/w"},"preview":null}"#
+
+        for headers in [["Content-Type": "application/json"], ["Content-Type": "application/json", "Idempotent-Replayed": "true"]] {
+            let written = try await stubbed(headers: headers, body: body).strategies.rotateWebhook(id: strategy, idempotencyKey: "rotate-1")
+
+            XCTAssertEqual(written.url, "https://example.test/w")
+        }
     }
 
     func testAValueTheSDKDoesNotKnowIsKeptAndANullIsNotAFailure() async throws {
@@ -693,6 +729,16 @@ final class ContractTests: XCTestCase {
     private enum Call: String, CaseIterable {
         case read, write, order, orderPreview
 
+        var writes: Bool { self == .write || self == .order }
+
+        /// What the SDK advises after a failure with no answer of its own session, which no stub can stand in for.
+        func ownSessionVerdict(_ code: URLError.Code) -> (retryable: Bool, outcomeUnknown: Bool) {
+            TradersPostError.judge(
+                kind: code == .timedOut ? .timeout : .connection, status: nil, retryAfter: nil, headers: [:], underlying: URLError(code),
+                flagged: false, write: writes, brokerOrder: self == .order || self == .orderPreview
+            )
+        }
+
         func run(_ client: TradersPostClient) async throws {
             let order = CreateOrderInput(symbol: "AAPL", side: .buy, orderType: .market).with(\.quantity, "1")
 
@@ -729,6 +775,8 @@ final class ContractTests: XCTestCase {
             (503, retryAfter, unknown, [true, false, false, false]),
             (503, retryAfter.merging(["Idempotency-Key-Kept": "true"]) { $1 }, "{}", [true, false, false, false]),
             (504, retryAfter, "{}", [true, false, false, false]),
+            (422, ["Idempotency-Key-Kept": "true"], "{}", [false, false, false, false]),
+            (429, ["Idempotency-Key-Kept": "true"], "{}", [true, false, false, true]),
             (500, [:], "{}", [false, false, false, false]),
             (400, [:], "{}", [false, false, false, false]),
             (401, [:], "{}", [false, false, false, false]),
@@ -760,6 +808,9 @@ final class ContractTests: XCTestCase {
             (503, retryAfter, "{}", [false, false, true, false]),
             (503, retryAfter, flagged, [false, true, true, false]),
             (503, retryAfter.merging(["Idempotency-Key-Kept": "true"]) { $1 }, "{}", [false, true, true, false]),
+            (422, ["Idempotency-Key-Kept": "true"], "{}", [false, true, true, false]),
+            (429, ["Idempotency-Key-Kept": "true"], "{}", [false, true, true, false]),
+            (500, ["Idempotency-Key-Kept": "true"], "{}", [false, true, true, false]),
             (504, retryAfter, "{}", [false, true, true, false]),
             (500, [:], "{}", [false, false, true, false]),
             (500, retryAfter, "{}", [false, false, true, false]),
@@ -767,7 +818,15 @@ final class ContractTests: XCTestCase {
             (400, [:], "{}", [false, false, false, false]),
             (401, [:], "{}", [false, false, false, false]),
             (404, [:], "{}", [false, false, false, false]),
-            (409, [:], "{}", [false, false, false, false]),
+            // A 409 that names no code may have been `idempotency_in_progress`.
+            (409, [:], "{}", [false, true, true, false]),
+            (409, [:], "", [false, true, true, false]),
+            (409, [:], "<html>", [false, true, true, false]),
+            (409, [:], "{", [false, true, true, false]),
+            (409, [:], #"{"code":null}"#, [false, true, true, false]),
+            (409, [:], #"{"code":""}"#, [false, true, true, false]),
+            (409, [:], #"{"code":5}"#, [false, true, true, false]),
+            (409, [:], #"{"code":"conflict"}"#, [false, false, false, false]),
             (422, [:], "{}", [false, false, false, false]),
             (422, [:], #"{"status":422,"code":"order_modify_failed","title":"x","type":"about:blank","outcome_unknown":true}"#, [false, true, true, false]),
             (409, [:], flagged, [false, true, true, false]),
@@ -784,7 +843,7 @@ final class ContractTests: XCTestCase {
             }
         }
 
-        // A failure with no answer: unknown for a write that was sent, never for a read or one that failed before it was sent.
+        // A failure with no answer through a session of the caller: unknown for every write, never for a read.
         for code in [URLError.Code.timedOut, .networkConnectionLost, .cannotConnectToHost, .dnsLookupFailed] {
             for call in Call.allCases {
                 let client = try stubbed(body: "{}")
@@ -792,10 +851,12 @@ final class ContractTests: XCTestCase {
                 defer { StubProtocol.failure = nil }
 
                 let error = await failure { try await call.run(client) }
-                let sent = ![.cannotConnectToHost, .dnsLookupFailed].contains(code)
-
-                XCTAssertEqual(error.outcomeUnknown, call != .read && call != .orderPreview && sent, "\(call) after \(code)")
+                XCTAssertEqual(error.outcomeUnknown, call.writes, "\(call) after \(code)")
                 XCTAssertFalse(error.outcomeUnknown && error.retryable)
+
+                // Through the SDK's own session, a write that failed before it was sent is known not to have been.
+                let sent = anyFailureMayFollowASend || (code != .dnsLookupFailed && code != .cannotConnectToHost)
+                XCTAssertEqual(call.ownSessionVerdict(code).outcomeUnknown, call.writes && sent, "\(call) after \(code), own session")
             }
         }
     }
@@ -875,7 +936,10 @@ final class ContractTests: XCTestCase {
     }
 
     func testRetryableAdviceAfterAConnectionFailure() async throws {
-        let beforeSending: [URLError.Code] = [.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .secureConnectionFailed, .notConnectedToInternet]
+        let beforeSending: [URLError.Code] = [
+            .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .secureConnectionFailed, .serverCertificateHasBadDate,
+            .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+        ]
         let unknown: [URLError.Code] = [.timedOut, .networkConnectionLost, .badServerResponse]
 
         for (codes, writeAdvice) in [(beforeSending, true), (unknown, false)] {
@@ -890,10 +954,42 @@ final class ContractTests: XCTestCase {
                     XCTAssertEqual(error.kind, code == .timedOut ? .timeout : .connection)
                     XCTAssertNil(error.status)
                     XCTAssertEqual((error.underlying as? URLError)?.code, code, "the underlying error is exposed")
-                    XCTAssertEqual(error.retryable, call == .read ? true : writeAdvice, "\(call) after \(code)")
+                    XCTAssertEqual(error.retryable, call == .read ? true : !call.writes && writeAdvice, "\(call) after \(code)")
+                    // Where the SDK cannot see whether a request had left, no write is retryable after any of these.
+                    let own = writeAdvice && !(call.writes && anyFailureMayFollowASend)
+                    XCTAssertEqual(call.ownSessionVerdict(code).retryable, call == .read ? true : own, "\(call) after \(code), own session")
                     XCTAssertEqual(StubProtocol.count, 1)
                 }
             }
+        }
+    }
+
+    /// A network can be lost after a request has left, so the code alone does not say that nothing went out: the task's metrics do
+    /// (see `TimedOutWriteTests`).
+    func testNotConnectedToTheInternetIsNotByItselfProofThatAWriteWasNotSent() {
+        for call in Call.allCases {
+            let verdict = call.ownSessionVerdict(.notConnectedToInternet)
+
+            XCTAssertEqual(verdict.outcomeUnknown, call.writes, "\(call)")
+            XCTAssertEqual(verdict.retryable, !call.writes, "\(call)")
+        }
+    }
+
+    /// On Linux, `URLSession` sends a POST or DELETE again when the reused connection it was sent on dies, and a refused reconnect is
+    /// then what the call ends with: a write may have been received, and its advice must not say otherwise.
+    func testARefusedConnectionIsNotProofThatAWriteWasNotSentWhereTheRequestIsSentAgain() async throws {
+        for call in Call.allCases {
+            let client = try stubbed(body: "{}")
+            StubProtocol.failure = URLError(.cannotConnectToHost)
+            defer { StubProtocol.failure = nil }
+
+            let error = await failure { try await call.run(client) }
+            let own = call.ownSessionVerdict(.cannotConnectToHost)
+
+            XCTAssertEqual(error.outcomeUnknown, call.writes, "\(call)")
+            XCTAssertEqual(error.retryable, !call.writes && (call == .read || !anyFailureMayFollowASend || own.retryable), "\(call)")
+            XCTAssertEqual(own.outcomeUnknown, call.writes && anyFailureMayFollowASend, "\(call)")
+            XCTAssertEqual(own.retryable, !call.writes || !anyFailureMayFollowASend, "\(call)")
         }
     }
 
@@ -1127,7 +1223,7 @@ private func accountName(from resource: any AccountResourceProtocol) async throw
 private struct FakeAccount: AccountResourceProtocol {
     let account: AccountDetails
 
-    func get(options: RequestOptions?) async throws -> AccountDetails { account }
+    func get(options: RequestOptions) async throws -> AccountDetails { account }
 }
 
 /// Answers every request itself, so no network is needed.

@@ -16,7 +16,7 @@ import Foundation
 public final class TradersPostStream: AsyncSequence, Sendable {
     public typealias Element = StreamEvent
 
-    private let runner: StreamRunner
+    let runner: StreamRunner
     private let started = Locked(false)
     private let task = Locked<Task<Void, Never>?>(nil)
 
@@ -40,18 +40,21 @@ public final class TradersPostStream: AsyncSequence, Sendable {
 
     public var endpoint: StreamEndpoint { runner.endpoint }
 
-    /// Subscribes to more on the live stream: sent at once when connected, and again after every reconnect. The handle names it for
+    /// Subscribes to more on the live stream: sent when connected, as soon as its turn comes, and again after every reconnect. The handle names it for
     /// `update` and `unsubscribe`. (The subscriptions the stream was made with are numbered from 1, in order: `StreamSubscriptionHandle(number: 1)`
-    /// is the first.)
+    /// is the first.) The call returns once the command is written, which can take a moment when many wait; cancelling the Task ends the
+    /// wait, but the command is still sent. The same holds for `unsubscribe` and `update`.
+    ///
+    /// - Throws: `TradersPostStreamError` of kind `.invalidCommand` once the stream has ended.
     @discardableResult
-    public func subscribe(_ subscription: StreamSubscription) async -> StreamSubscriptionHandle {
-        await runner.subscribe(subscription)
+    public func subscribe(_ subscription: StreamSubscription) async throws -> StreamSubscriptionHandle {
+        try await runner.subscribe(subscription)
     }
 
     /// The same as `subscribe`.
     @discardableResult
-    public func add(_ subscription: StreamSubscription) async -> StreamSubscriptionHandle {
-        await runner.subscribe(subscription)
+    public func add(_ subscription: StreamSubscription) async throws -> StreamSubscriptionHandle {
+        try await runner.subscribe(subscription)
     }
 
     /// Stops a subscription: an `unsubscribe` is sent now when it is live, and it is not sent again after a reconnect.
@@ -145,7 +148,12 @@ extension TradersPostClient {
             endpoint: endpoint,
             subscriptions: subscriptions,
             options: options,
-            sessions: { [pool = streamSessionPool, clock] in try await pool.session(for: endpoint, clock: clock) },
+            // The stream keeps its client: the pool does not, and a stream whose client was released could never get a session.
+            sessions: { [client = self, pool = streamSessionPool, clock] in
+                _ = client
+
+                return try await pool.session(for: endpoint, clock: clock)
+            },
             transport: transport ?? DefaultStreamTransport.make(trustedCertificates: trustedCertificates),
             clock: clock,
             gateway: streamGateway

@@ -18,6 +18,11 @@ public enum JSONValue: Sendable, Codable, Hashable {
     
     // MARK: - Decoding Logic
     public init(from decoder: Decoder) throws {
+        // Decoding recurses, and a task's stack on Apple platforms ends well before the 512 levels `JSONDecoder` allows.
+        guard decoder.codingPath.count <= 64 else {
+            throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Nested too deep"))
+        }
+
         let container = try decoder.singleValueContainer()
 
         if let stringValue = try? container.decode(String.self) {

@@ -39,6 +39,9 @@ public actor StreamSessionPool {
             _ = try? await pending.value
         }
 
+        // Given up while it waited: it asks for nothing.
+        try Task.checkCancellation()
+
         if let shared = share(for: endpoint, at: clock.now) {
             return shared
         }
@@ -59,7 +62,12 @@ public actor StreamSessionPool {
         }
         opening = request
 
-        return try await request.value
+        // Cancelled with whoever asked for it: a stream that stops leaves no request behind. One waiting behind then asks for itself.
+        return try await withTaskCancellationHandler {
+            try await request.value
+        } onCancel: {
+            request.cancel()
+        }
     }
 
     private func opened(_ session: StreamingSession, for endpoint: StreamEndpoint, at now: Date) {

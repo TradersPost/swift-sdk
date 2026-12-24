@@ -25,30 +25,30 @@ public protocol TradersPostClientProtocol: Sendable {
 /// The `Account` operations of the API (`client.account`).
 public protocol AccountResourceProtocol: Sendable {
     /// Get the account
-    func get(options: RequestOptions?) async throws -> AccountDetails
+    func get(options: RequestOptions) async throws -> AccountDetails
 }
 
 extension AccountResourceProtocol {
     public func get(options: RequestOptions? = nil) async throws -> AccountDetails {
-        try await get(options: options)
+        try await get(options: options ?? RequestOptions())
     }
 }
 
 /// The `Brokers` operations of the API (`client.brokers`).
 public protocol BrokersResourceProtocol: Sendable {
     /// Get a broker
-    func get(id: String, options: RequestOptions?) async throws -> Broker
+    func get(id: String, options: RequestOptions) async throws -> Broker
 
     /// Get what a broker supports
-    func getCapabilities(id: String, assetClass: AssetClass?, options: RequestOptions?) async throws -> BrokerCapabilities
+    func getCapabilities(id: String, assetClass: AssetClass?, options: RequestOptions) async throws -> BrokerCapabilities
 
     /// List brokers
-    func list(limit: Int?, cursor: String?, options: RequestOptions?) async throws -> BrokerList
+    func list(limit: Int?, cursor: String?, options: RequestOptions) async throws -> BrokerList
 }
 
 extension BrokersResourceProtocol {
     public func get(id: String, options: RequestOptions? = nil) async throws -> Broker {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a broker
@@ -57,7 +57,7 @@ extension BrokersResourceProtocol {
     }
 
     public func getCapabilities(id: String, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> BrokerCapabilities {
-        try await getCapabilities(id: id, assetClass: assetClass, options: options)
+        try await getCapabilities(id: id, assetClass: assetClass, options: options ?? RequestOptions())
     }
 
     /// Get what a broker supports
@@ -66,7 +66,7 @@ extension BrokersResourceProtocol {
     }
 
     public func list(limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> BrokerList {
-        try await list(limit: limit, cursor: cursor, options: options)
+        try await list(limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -85,75 +85,75 @@ extension BrokersResourceProtocol {
 /// The `Connection accounts` operations of the API (`client.connectionAccounts`).
 public protocol ConnectionAccountsResourceProtocol: Sendable {
     /// Delete a connection account
-    func delete(id: String, mode: TradingMode?, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteResult
+    func delete(id: String, mode: TradingMode?, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteResult
 
     /// Dry run of "Delete a connection account": nothing is changed, and the answer says what it would do.
-    func previewDelete(id: String, mode: TradingMode?, options: RequestOptions?) async throws -> ConnectionAccountDeletePreview
+    func previewDelete(id: String, mode: TradingMode?, options: RequestOptions) async throws -> ConnectionAccountDeletePreview
 
     /// Delete several connection accounts
-    func deleteMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteManyResult
+    func deleteMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteManyResult
 
     /// Dry run of "Delete several connection accounts": nothing is changed, and the answer says what it would do.
-    func previewDeleteMany(body: ConnectionAccountsInput, options: RequestOptions?) async throws -> ConnectionAccountDeletePreview
+    func previewDeleteMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountDeletePreview
 
     /// Disable a connection account
-    func disable(id: String, body: ConnectionAccountModeInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionAccountToggleResult
+    func disable(id: String, body: ConnectionAccountModeInput?, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionAccountToggleResult
 
     /// Dry run of "Disable a connection account": nothing is changed, and the answer says what it would do.
-    func previewDisable(id: String, body: ConnectionAccountModeInput?, options: RequestOptions?) async throws -> ConnectionAccountTogglePreview
+    func previewDisable(id: String, body: ConnectionAccountModeInput?, options: RequestOptions) async throws -> ConnectionAccountTogglePreview
 
     /// Disable several connection accounts
-    func disableMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionAccountToggleManyResult
+    func disableMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionAccountToggleManyResult
 
     /// Dry run of "Disable several connection accounts": nothing is changed, and the answer says what it would do.
-    func previewDisableMany(body: ConnectionAccountsInput, options: RequestOptions?) async throws -> ConnectionAccountTogglePreview
+    func previewDisableMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountTogglePreview
 
     /// Enable a connection account
-    func enable(id: String, body: ConnectionAccountModeInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionAccountToggleResult
+    func enable(id: String, body: ConnectionAccountModeInput?, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionAccountToggleResult
 
     /// Dry run of "Enable a connection account": nothing is changed, and the answer says what it would do.
-    func previewEnable(id: String, body: ConnectionAccountModeInput?, options: RequestOptions?) async throws -> ConnectionAccountTogglePreview
+    func previewEnable(id: String, body: ConnectionAccountModeInput?, options: RequestOptions) async throws -> ConnectionAccountTogglePreview
 
     /// Enable several connection accounts
-    func enableMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionAccountToggleManyResult
+    func enableMany(body: ConnectionAccountsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionAccountToggleManyResult
 
     /// Dry run of "Enable several connection accounts": nothing is changed, and the answer says what it would do.
-    func previewEnableMany(body: ConnectionAccountsInput, options: RequestOptions?) async throws -> ConnectionAccountTogglePreview
+    func previewEnableMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountTogglePreview
 
     /// Get a connection account
-    func get(id: String, mode: TradingMode?, options: RequestOptions?) async throws -> ConnectionAccount
+    func get(id: String, mode: TradingMode?, options: RequestOptions) async throws -> ConnectionAccount
 
     /// Get the broker account
-    func getBrokerAccount(id: String, mode: TradingMode?, options: RequestOptions?) async throws -> BrokerAccount
+    func getBrokerAccount(id: String, mode: TradingMode?, options: RequestOptions) async throws -> BrokerAccount
 
     /// List connection accounts
-    func list(connectionId: String?, mode: TradingMode?, name: String?, broker: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> ConnectionAccountList
+    func list(connectionId: String?, mode: TradingMode?, name: String?, broker: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> ConnectionAccountList
 
     /// Lock the entries of a connection account
-    func lock(id: String, body: LockConnectionInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> LockResult
+    func lock(id: String, body: LockConnectionInput?, idempotencyKey: String?, options: RequestOptions) async throws -> LockResult
 
     /// Dry run of "Lock the entries of a connection account": nothing is changed, and the answer says what it would do.
-    func previewLock(id: String, body: LockConnectionInput?, options: RequestOptions?) async throws -> LockPreview
+    func previewLock(id: String, body: LockConnectionInput?, options: RequestOptions) async throws -> LockPreview
 
     /// Lock the entries of several connection accounts
-    func lockMany(body: LockConnectionsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> LockResult
+    func lockMany(body: LockConnectionsInput, idempotencyKey: String?, options: RequestOptions) async throws -> LockResult
 
     /// Dry run of "Lock the entries of several connection accounts": nothing is changed, and the answer says what it would do.
-    func previewLockMany(body: LockConnectionsInput, options: RequestOptions?) async throws -> LockPreview
+    func previewLockMany(body: LockConnectionsInput, options: RequestOptions) async throws -> LockPreview
 
     /// Reset a TradersPost paper account
-    func reset(id: String, body: ResetConnectionAccountInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionReset
+    func reset(id: String, body: ResetConnectionAccountInput, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionReset
 
     /// Dry run of "Reset a TradersPost paper account": nothing is changed, and the answer says what it would do.
-    func previewReset(id: String, body: ResetConnectionAccountInput, options: RequestOptions?) async throws -> ConnectionResetPreview
+    func previewReset(id: String, body: ResetConnectionAccountInput, options: RequestOptions) async throws -> ConnectionResetPreview
 
     /// Verify a connection account
-    func verify(id: String, mode: TradingMode?, probe: Bool?, options: RequestOptions?) async throws -> ConnectionVerification
+    func verify(id: String, mode: TradingMode?, probe: Bool?, options: RequestOptions) async throws -> ConnectionVerification
 }
 
 extension ConnectionAccountsResourceProtocol {
     public func delete(id: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
-        try await delete(id: id, mode: mode, idempotencyKey: idempotencyKey, options: options)
+        try await delete(id: id, mode: mode, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Delete a connection account
@@ -162,7 +162,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func previewDelete(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountDeletePreview {
-        try await previewDelete(id: id, mode: mode, options: options)
+        try await previewDelete(id: id, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Delete a connection account": nothing is changed, and the answer says what it would do.
@@ -171,15 +171,15 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func deleteMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
-        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDeleteMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountDeletePreview {
-        try await previewDeleteMany(body: body, options: options)
+        try await previewDeleteMany(body: body, options: options ?? RequestOptions())
     }
 
     public func disable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleResult {
-        try await disable(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await disable(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Disable a connection account
@@ -188,7 +188,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func previewDisable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
-        try await previewDisable(id: id, body: body, options: options)
+        try await previewDisable(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Disable a connection account": nothing is changed, and the answer says what it would do.
@@ -197,15 +197,15 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func disableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleManyResult {
-        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDisableMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
-        try await previewDisableMany(body: body, options: options)
+        try await previewDisableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func enable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleResult {
-        try await enable(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await enable(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Enable a connection account
@@ -214,7 +214,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func previewEnable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
-        try await previewEnable(id: id, body: body, options: options)
+        try await previewEnable(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Enable a connection account": nothing is changed, and the answer says what it would do.
@@ -223,15 +223,15 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func enableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleManyResult {
-        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewEnableMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
-        try await previewEnableMany(body: body, options: options)
+        try await previewEnableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func get(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccount {
-        try await get(id: id, mode: mode, options: options)
+        try await get(id: id, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Get a connection account
@@ -240,7 +240,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func getBrokerAccount(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> BrokerAccount {
-        try await getBrokerAccount(id: id, mode: mode, options: options)
+        try await getBrokerAccount(id: id, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Get the broker account
@@ -249,7 +249,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func list(connectionId: String? = nil, mode: TradingMode? = nil, name: String? = nil, broker: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountList {
-        try await list(connectionId: connectionId, mode: mode, name: name, broker: broker, limit: limit, cursor: cursor, options: options)
+        try await list(connectionId: connectionId, mode: mode, name: name, broker: broker, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -265,7 +265,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
-        try await lock(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await lock(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Lock the entries of a connection account
@@ -274,7 +274,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions? = nil) async throws -> LockPreview {
-        try await previewLock(id: id, body: body, options: options)
+        try await previewLock(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Lock the entries of a connection account": nothing is changed, and the answer says what it would do.
@@ -283,15 +283,15 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
-        try await lockMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await lockMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewLockMany(body: LockConnectionsInput, options: RequestOptions? = nil) async throws -> LockPreview {
-        try await previewLockMany(body: body, options: options)
+        try await previewLockMany(body: body, options: options ?? RequestOptions())
     }
 
     public func reset(id: String, body: ResetConnectionAccountInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionReset {
-        try await reset(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await reset(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Reset a TradersPost paper account
@@ -300,7 +300,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func previewReset(id: String, body: ResetConnectionAccountInput, options: RequestOptions? = nil) async throws -> ConnectionResetPreview {
-        try await previewReset(id: id, body: body, options: options)
+        try await previewReset(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Reset a TradersPost paper account": nothing is changed, and the answer says what it would do.
@@ -309,7 +309,7 @@ extension ConnectionAccountsResourceProtocol {
     }
 
     public func verify(id: String, mode: TradingMode? = nil, probe: Bool? = nil, options: RequestOptions? = nil) async throws -> ConnectionVerification {
-        try await verify(id: id, mode: mode, probe: probe, options: options)
+        try await verify(id: id, mode: mode, probe: probe, options: options ?? RequestOptions())
     }
 
     /// Verify a connection account
@@ -321,77 +321,77 @@ extension ConnectionAccountsResourceProtocol {
 /// The `Connections` operations of the API (`client.connections`).
 public protocol ConnectionsResourceProtocol: Sendable {
     /// Create a connection
-    func create(body: CreateConnectionInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ConnectionCreation
+    func create(body: CreateConnectionInput, idempotencyKey: String?, options: RequestOptions) async throws -> ConnectionCreation
 
     /// Dry run of "Create a connection": nothing is changed, and the answer says what it would do.
-    func previewCreate(body: CreateConnectionInput, options: RequestOptions?) async throws -> ConnectionCreation
+    func previewCreate(body: CreateConnectionInput, options: RequestOptions) async throws -> ConnectionCreation
 
     /// Delete a broker connection
-    func delete(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteResult
+    func delete(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteResult
 
     /// Dry run of "Delete a broker connection": nothing is changed, and the answer says what it would do.
-    func previewDelete(id: String, options: RequestOptions?) async throws -> ConnectionDeletePreview
+    func previewDelete(id: String, options: RequestOptions) async throws -> ConnectionDeletePreview
 
     /// Delete several broker connections
-    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteManyResult
+    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteManyResult
 
     /// Dry run of "Delete several broker connections": nothing is changed, and the answer says what it would do.
-    func previewDeleteMany(body: IdsInput, options: RequestOptions?) async throws -> ConnectionsDeletePreview
+    func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionsDeletePreview
 
     /// Disable a broker connection
-    func disable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func disable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Disable a broker connection": nothing is changed, and the answer says what it would do.
-    func previewDisable(id: String, options: RequestOptions?) async throws -> ConnectionTogglePreview
+    func previewDisable(id: String, options: RequestOptions) async throws -> ConnectionTogglePreview
 
     /// Disable several broker connections
-    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Disable several broker connections": nothing is changed, and the answer says what it would do.
-    func previewDisableMany(body: IdsInput, options: RequestOptions?) async throws -> ConnectionTogglePreview
+    func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionTogglePreview
 
     /// Enable a broker connection
-    func enable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func enable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Enable a broker connection": nothing is changed, and the answer says what it would do.
-    func previewEnable(id: String, options: RequestOptions?) async throws -> ConnectionTogglePreview
+    func previewEnable(id: String, options: RequestOptions) async throws -> ConnectionTogglePreview
 
     /// Enable several broker connections
-    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Enable several broker connections": nothing is changed, and the answer says what it would do.
-    func previewEnableMany(body: IdsInput, options: RequestOptions?) async throws -> ConnectionTogglePreview
+    func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionTogglePreview
 
     /// Get a connection
-    func get(id: String, options: RequestOptions?) async throws -> Connection
+    func get(id: String, options: RequestOptions) async throws -> Connection
 
     /// List connections
-    func list(name: String?, broker: String?, enabled: Bool?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> ConnectionList
+    func list(name: String?, broker: String?, enabled: Bool?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> ConnectionList
 
     /// Lock the entries of a connection
-    func lock(id: String, body: LockConnectionInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> LockResult
+    func lock(id: String, body: LockConnectionInput?, idempotencyKey: String?, options: RequestOptions) async throws -> LockResult
 
     /// Dry run of "Lock the entries of a connection": nothing is changed, and the answer says what it would do.
-    func previewLock(id: String, body: LockConnectionInput?, options: RequestOptions?) async throws -> LockPreview
+    func previewLock(id: String, body: LockConnectionInput?, options: RequestOptions) async throws -> LockPreview
 
     /// Lock the entries of several connections
-    func lockMany(body: LockConnectionsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> LockResult
+    func lockMany(body: LockConnectionsInput, idempotencyKey: String?, options: RequestOptions) async throws -> LockResult
 
     /// Dry run of "Lock the entries of several connections": nothing is changed, and the answer says what it would do.
-    func previewLockMany(body: LockConnectionsInput, options: RequestOptions?) async throws -> LockPreview
+    func previewLockMany(body: LockConnectionsInput, options: RequestOptions) async throws -> LockPreview
 }
 
 extension ConnectionsResourceProtocol {
     public func create(body: CreateConnectionInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionCreation {
-        try await create(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await create(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewCreate(body: CreateConnectionInput, options: RequestOptions? = nil) async throws -> ConnectionCreation {
-        try await previewCreate(body: body, options: options)
+        try await previewCreate(body: body, options: options ?? RequestOptions())
     }
 
     public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
-        try await delete(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await delete(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Delete a broker connection
@@ -400,7 +400,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> ConnectionDeletePreview {
-        try await previewDelete(id: id, options: options)
+        try await previewDelete(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Delete a broker connection": nothing is changed, and the answer says what it would do.
@@ -409,15 +409,15 @@ extension ConnectionsResourceProtocol {
     }
 
     public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
-        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionsDeletePreview {
-        try await previewDeleteMany(body: body, options: options)
+        try await previewDeleteMany(body: body, options: options ?? RequestOptions())
     }
 
     public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await disable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await disable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Disable a broker connection
@@ -426,7 +426,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
-        try await previewDisable(id: id, options: options)
+        try await previewDisable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Disable a broker connection": nothing is changed, and the answer says what it would do.
@@ -435,15 +435,15 @@ extension ConnectionsResourceProtocol {
     }
 
     public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
-        try await previewDisableMany(body: body, options: options)
+        try await previewDisableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await enable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await enable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Enable a broker connection
@@ -452,7 +452,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
-        try await previewEnable(id: id, options: options)
+        try await previewEnable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Enable a broker connection": nothing is changed, and the answer says what it would do.
@@ -461,15 +461,15 @@ extension ConnectionsResourceProtocol {
     }
 
     public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
-        try await previewEnableMany(body: body, options: options)
+        try await previewEnableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func get(id: String, options: RequestOptions? = nil) async throws -> Connection {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a connection
@@ -478,7 +478,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func list(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionList {
-        try await list(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, options: options)
+        try await list(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -494,7 +494,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
-        try await lock(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await lock(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Lock the entries of a connection
@@ -503,7 +503,7 @@ extension ConnectionsResourceProtocol {
     }
 
     public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions? = nil) async throws -> LockPreview {
-        try await previewLock(id: id, body: body, options: options)
+        try await previewLock(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Lock the entries of a connection": nothing is changed, and the answer says what it would do.
@@ -512,26 +512,26 @@ extension ConnectionsResourceProtocol {
     }
 
     public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
-        try await lockMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await lockMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewLockMany(body: LockConnectionsInput, options: RequestOptions? = nil) async throws -> LockPreview {
-        try await previewLockMany(body: body, options: options)
+        try await previewLockMany(body: body, options: options ?? RequestOptions())
     }
 }
 
 /// The `Options` operations of the API (`client.options`).
 public protocol OptionsResourceProtocol: Sendable {
     /// List the option expirations of an underlying
-    func listExpirations(id: String, symbol: String, expirationType: ExpirationType?, mode: TradingMode?, options: RequestOptions?) async throws -> OptionExpirations
+    func listExpirations(id: String, symbol: String, expirationType: ExpirationType?, mode: TradingMode?, options: RequestOptions) async throws -> OptionExpirations
 
     /// List the option strikes of an expiration
-    func listStrikes(id: String, symbol: String, expirationDate: String, optionType: OptionType?, strikeCount: Int?, expirationType: ExpirationType?, mode: TradingMode?, options: RequestOptions?) async throws -> OptionStrikes
+    func listStrikes(id: String, symbol: String, expirationDate: String, optionType: OptionType?, strikeCount: Int?, expirationType: ExpirationType?, mode: TradingMode?, options: RequestOptions) async throws -> OptionStrikes
 }
 
 extension OptionsResourceProtocol {
     public func listExpirations(id: String, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OptionExpirations {
-        try await listExpirations(id: id, symbol: symbol, expirationType: expirationType, mode: mode, options: options)
+        try await listExpirations(id: id, symbol: symbol, expirationType: expirationType, mode: mode, options: options ?? RequestOptions())
     }
 
     /// List the option expirations of an underlying
@@ -540,7 +540,7 @@ extension OptionsResourceProtocol {
     }
 
     public func listStrikes(id: String, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OptionStrikes {
-        try await listStrikes(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, options: options)
+        try await listStrikes(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, options: options ?? RequestOptions())
     }
 
     /// List the option strikes of an expiration
@@ -552,39 +552,39 @@ extension OptionsResourceProtocol {
 /// The `Orders` operations of the API (`client.orders`).
 public protocol OrdersResourceProtocol: Sendable {
     /// Cancel an order of a connection account
-    func cancel(id: String, orderId: String, mode: TradingMode?, idempotencyKey: String?, options: RequestOptions?) async throws -> OrderCancel
+    func cancel(id: String, orderId: String, mode: TradingMode?, idempotencyKey: String?, options: RequestOptions) async throws -> OrderCancel
 
     /// Dry run of "Cancel an order of a connection account": nothing is changed, and the answer says what it would do.
-    func previewCancel(id: String, orderId: String, mode: TradingMode?, options: RequestOptions?) async throws -> OrderCancelPreview
+    func previewCancel(id: String, orderId: String, mode: TradingMode?, options: RequestOptions) async throws -> OrderCancelPreview
 
     /// Cancel the open orders of a connection account
-    func cancelAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, idempotencyKey: String?, options: RequestOptions?) async throws -> OrdersCancel
+    func cancelAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, idempotencyKey: String?, options: RequestOptions) async throws -> OrdersCancel
 
     /// Dry run of "Cancel the open orders of a connection account": nothing is changed, and the answer says what it would do.
-    func previewCancelAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, options: RequestOptions?) async throws -> OrdersCancelPreview
+    func previewCancelAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, options: RequestOptions) async throws -> OrdersCancelPreview
 
     /// Create an order
-    func create(id: String, body: CreateOrderInput, idempotencyKey: String?, options: RequestOptions?) async throws -> OrderCreated
+    func create(id: String, body: CreateOrderInput, idempotencyKey: String?, options: RequestOptions) async throws -> OrderCreated
 
     /// Dry run of "Create an order": nothing is changed, and the answer says what it would do.
-    func previewCreate(id: String, body: CreateOrderInput, options: RequestOptions?) async throws -> OrderPlan
+    func previewCreate(id: String, body: CreateOrderInput, options: RequestOptions) async throws -> OrderPlan
 
     /// Get an order of a connection account
-    func get(id: String, orderId: String, mode: TradingMode?, options: RequestOptions?) async throws -> Order
+    func get(id: String, orderId: String, mode: TradingMode?, options: RequestOptions) async throws -> Order
 
     /// List the orders of a connection account
-    func list(id: String, mode: TradingMode?, status: OrderStatusFilter?, symbols: String?, assetClasses: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> OrderList
+    func list(id: String, mode: TradingMode?, status: OrderStatusFilter?, symbols: String?, assetClasses: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> OrderList
 
     /// Modify an open order
-    func modify(id: String, orderId: String, body: ModifyOrderInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> OrderModified
+    func modify(id: String, orderId: String, body: ModifyOrderInput?, idempotencyKey: String?, options: RequestOptions) async throws -> OrderModified
 
     /// Dry run of "Modify an open order": nothing is changed, and the answer says what it would do.
-    func previewModify(id: String, orderId: String, body: ModifyOrderInput?, options: RequestOptions?) async throws -> OrderModifyPreview
+    func previewModify(id: String, orderId: String, body: ModifyOrderInput?, options: RequestOptions) async throws -> OrderModifyPreview
 }
 
 extension OrdersResourceProtocol {
     public func cancel(id: String, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderCancel {
-        try await cancel(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, options: options)
+        try await cancel(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Cancel an order of a connection account
@@ -593,7 +593,7 @@ extension OrdersResourceProtocol {
     }
 
     public func previewCancel(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OrderCancelPreview {
-        try await previewCancel(id: id, orderId: orderId, mode: mode, options: options)
+        try await previewCancel(id: id, orderId: orderId, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Cancel an order of a connection account": nothing is changed, and the answer says what it would do.
@@ -602,7 +602,7 @@ extension OrdersResourceProtocol {
     }
 
     public func cancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrdersCancel {
-        try await cancelAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, options: options)
+        try await cancelAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Cancel the open orders of a connection account
@@ -611,7 +611,7 @@ extension OrdersResourceProtocol {
     }
 
     public func previewCancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions? = nil) async throws -> OrdersCancelPreview {
-        try await previewCancelAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, options: options)
+        try await previewCancelAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Cancel the open orders of a connection account": nothing is changed, and the answer says what it would do.
@@ -620,7 +620,7 @@ extension OrdersResourceProtocol {
     }
 
     public func create(id: String, body: CreateOrderInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderCreated {
-        try await create(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await create(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Create an order
@@ -629,7 +629,7 @@ extension OrdersResourceProtocol {
     }
 
     public func previewCreate(id: String, body: CreateOrderInput, options: RequestOptions? = nil) async throws -> OrderPlan {
-        try await previewCreate(id: id, body: body, options: options)
+        try await previewCreate(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Create an order": nothing is changed, and the answer says what it would do.
@@ -638,7 +638,7 @@ extension OrdersResourceProtocol {
     }
 
     public func get(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> Order {
-        try await get(id: id, orderId: orderId, mode: mode, options: options)
+        try await get(id: id, orderId: orderId, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Get an order of a connection account
@@ -647,7 +647,7 @@ extension OrdersResourceProtocol {
     }
 
     public func list(id: String, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> OrderList {
-        try await list(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, options: options)
+        try await list(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// List the orders of a connection account
@@ -667,8 +667,13 @@ extension OrdersResourceProtocol {
         }
     }
 
+    /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
+    public func listAll(id: UUID, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, options: RequestOptions? = nil) -> PagedItems<Order> {
+        return listAll(id: id.uuidString, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, options: options)
+    }
+
     public func modify(id: String, orderId: String, body: ModifyOrderInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderModified {
-        try await modify(id: id, orderId: orderId, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await modify(id: id, orderId: orderId, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Modify an open order
@@ -677,7 +682,7 @@ extension OrdersResourceProtocol {
     }
 
     public func previewModify(id: String, orderId: String, body: ModifyOrderInput? = nil, options: RequestOptions? = nil) async throws -> OrderModifyPreview {
-        try await previewModify(id: id, orderId: orderId, body: body, options: options)
+        try await previewModify(id: id, orderId: orderId, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Modify an open order": nothing is changed, and the answer says what it would do.
@@ -689,27 +694,27 @@ extension OrdersResourceProtocol {
 /// The `Positions` operations of the API (`client.positions`).
 public protocol PositionsResourceProtocol: Sendable {
     /// Close a position of a connection account
-    func close(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, idempotencyKey: String?, options: RequestOptions?) async throws -> PositionClose
+    func close(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, idempotencyKey: String?, options: RequestOptions) async throws -> PositionClose
 
     /// Dry run of "Close a position of a connection account": nothing is changed, and the answer says what it would do.
-    func previewClose(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, options: RequestOptions?) async throws -> PositionClosePreview
+    func previewClose(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, options: RequestOptions) async throws -> PositionClosePreview
 
     /// Close every position of a connection account
-    func closeAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, idempotencyKey: String?, options: RequestOptions?) async throws -> PositionsClose
+    func closeAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, idempotencyKey: String?, options: RequestOptions) async throws -> PositionsClose
 
     /// Dry run of "Close every position of a connection account": nothing is changed, and the answer says what it would do.
-    func previewCloseAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, options: RequestOptions?) async throws -> PositionsClosePreview
+    func previewCloseAll(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, options: RequestOptions) async throws -> PositionsClosePreview
 
     /// Get the position of a connection account in a symbol
-    func get(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, options: RequestOptions?) async throws -> Position
+    func get(id: String, symbol: String, mode: TradingMode?, assetClass: AssetClass?, options: RequestOptions) async throws -> Position
 
     /// List the positions of a connection account
-    func list(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, quoteCurrency: QuoteCurrency?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> PositionList
+    func list(id: String, mode: TradingMode?, symbols: String?, assetClasses: String?, quoteCurrency: QuoteCurrency?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> PositionList
 }
 
 extension PositionsResourceProtocol {
     public func close(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> PositionClose {
-        try await close(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, options: options)
+        try await close(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Close a position of a connection account
@@ -718,7 +723,7 @@ extension PositionsResourceProtocol {
     }
 
     public func previewClose(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> PositionClosePreview {
-        try await previewClose(id: id, symbol: symbol, mode: mode, assetClass: assetClass, options: options)
+        try await previewClose(id: id, symbol: symbol, mode: mode, assetClass: assetClass, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Close a position of a connection account": nothing is changed, and the answer says what it would do.
@@ -727,7 +732,7 @@ extension PositionsResourceProtocol {
     }
 
     public func closeAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> PositionsClose {
-        try await closeAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, options: options)
+        try await closeAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Close every position of a connection account
@@ -736,7 +741,7 @@ extension PositionsResourceProtocol {
     }
 
     public func previewCloseAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions? = nil) async throws -> PositionsClosePreview {
-        try await previewCloseAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, options: options)
+        try await previewCloseAll(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Close every position of a connection account": nothing is changed, and the answer says what it would do.
@@ -745,7 +750,7 @@ extension PositionsResourceProtocol {
     }
 
     public func get(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> Position {
-        try await get(id: id, symbol: symbol, mode: mode, assetClass: assetClass, options: options)
+        try await get(id: id, symbol: symbol, mode: mode, assetClass: assetClass, options: options ?? RequestOptions())
     }
 
     /// Get the position of a connection account in a symbol
@@ -754,7 +759,7 @@ extension PositionsResourceProtocol {
     }
 
     public func list(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> PositionList {
-        try await list(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, options: options)
+        try await list(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// List the positions of a connection account
@@ -773,20 +778,25 @@ extension PositionsResourceProtocol {
             return (page.data, next == cursor ? nil : next)
         }
     }
+
+    /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
+    public func listAll(id: UUID, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency? = nil, limit: Int? = nil, options: RequestOptions? = nil) -> PagedItems<Position> {
+        return listAll(id: id.uuidString, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, options: options)
+    }
 }
 
 /// The `Quotes` operations of the API (`client.quotes`).
 public protocol QuotesResourceProtocol: Sendable {
     /// Get a quote
-    func get(id: String, symbol: String, assetClass: TickerAssetClass?, mode: TradingMode?, options: RequestOptions?) async throws -> Quote
+    func get(id: String, symbol: String, assetClass: TickerAssetClass?, mode: TradingMode?, options: RequestOptions) async throws -> Quote
 
     /// Get quotes
-    func list(id: String, symbols: String, assetClass: TickerAssetClass?, mode: TradingMode?, options: RequestOptions?) async throws -> QuoteList
+    func list(id: String, symbols: String, assetClass: TickerAssetClass?, mode: TradingMode?, options: RequestOptions) async throws -> QuoteList
 }
 
 extension QuotesResourceProtocol {
     public func get(id: String, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> Quote {
-        try await get(id: id, symbol: symbol, assetClass: assetClass, mode: mode, options: options)
+        try await get(id: id, symbol: symbol, assetClass: assetClass, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Get a quote
@@ -795,7 +805,7 @@ extension QuotesResourceProtocol {
     }
 
     public func list(id: String, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> QuoteList {
-        try await list(id: id, symbols: symbols, assetClass: assetClass, mode: mode, options: options)
+        try await list(id: id, symbols: symbols, assetClass: assetClass, mode: mode, options: options ?? RequestOptions())
     }
 
     /// Get quotes
@@ -807,28 +817,28 @@ extension QuotesResourceProtocol {
 /// The `Signals` operations of the API (`client.signals`).
 public protocol SignalsResourceProtocol: Sendable {
     /// Build a signal alert
-    func build(body: BuildSignalInput, options: RequestOptions?) async throws -> SignalBuild
+    func build(body: BuildSignalInput, options: RequestOptions) async throws -> SignalBuild
 
     /// Get a signal
-    func get(id: String, options: RequestOptions?) async throws -> Signal
+    func get(id: String, options: RequestOptions) async throws -> Signal
 
     /// List signals
-    func list(strategyId: String?, webhookId: String?, symbol: String?, status: SignalStatusFilter?, assetClass: AssetClass?, dateRange: DateRange?, start: String?, end: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> SignalList
+    func list(strategyId: String?, webhookId: String?, symbol: String?, status: SignalStatusFilter?, assetClass: AssetClass?, dateRange: DateRange?, start: String?, end: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> SignalList
 
     /// Submit a signal
-    func submit(body: SubmitSignalInput, idempotencyKey: String?, options: RequestOptions?) async throws -> SignalSubmission
+    func submit(body: SubmitSignalInput, idempotencyKey: String?, options: RequestOptions) async throws -> SignalSubmission
 
     /// Dry run of "Submit a signal": nothing is changed, and the answer says what it would do.
-    func previewSubmit(body: SubmitSignalInput, options: RequestOptions?) async throws -> SignalDryRun
+    func previewSubmit(body: SubmitSignalInput, options: RequestOptions) async throws -> SignalDryRun
 }
 
 extension SignalsResourceProtocol {
     public func build(body: BuildSignalInput, options: RequestOptions? = nil) async throws -> SignalBuild {
-        try await build(body: body, options: options)
+        try await build(body: body, options: options ?? RequestOptions())
     }
 
     public func get(id: String, options: RequestOptions? = nil) async throws -> Signal {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a signal
@@ -837,7 +847,7 @@ extension SignalsResourceProtocol {
     }
 
     public func list(strategyId: String? = nil, webhookId: String? = nil, symbol: String? = nil, status: SignalStatusFilter? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> SignalList {
-        try await list(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, options: options)
+        try await list(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -853,106 +863,106 @@ extension SignalsResourceProtocol {
     }
 
     public func submit(body: SubmitSignalInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> SignalSubmission {
-        try await submit(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await submit(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewSubmit(body: SubmitSignalInput, options: RequestOptions? = nil) async throws -> SignalDryRun {
-        try await previewSubmit(body: body, options: options)
+        try await previewSubmit(body: body, options: options ?? RequestOptions())
     }
 }
 
 /// The `Strategies` operations of the API (`client.strategies`).
 public protocol StrategiesResourceProtocol: Sendable {
     /// Create a strategy
-    func create(body: CreateStrategyInput, idempotencyKey: String?, options: RequestOptions?) async throws -> Strategy
+    func create(body: CreateStrategyInput, idempotencyKey: String?, options: RequestOptions) async throws -> Strategy
 
     /// Dry run of "Create a strategy": nothing is changed, and the answer says what it would do.
-    func previewCreate(body: CreateStrategyInput, options: RequestOptions?) async throws -> StrategyCreatePreview
+    func previewCreate(body: CreateStrategyInput, options: RequestOptions) async throws -> StrategyCreatePreview
 
     /// Delete a strategy
-    func delete(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteResult
+    func delete(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteResult
 
     /// Dry run of "Delete a strategy": nothing is changed, and the answer says what it would do.
-    func previewDelete(id: String, options: RequestOptions?) async throws -> StrategyDeletePreview
+    func previewDelete(id: String, options: RequestOptions) async throws -> StrategyDeletePreview
 
     /// Remove access to a strategy
-    func deleteAccessMany(id: String, body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> StrategyAccessRevoked
+    func deleteAccessMany(id: String, body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> StrategyAccessRevoked
 
     /// Dry run of "Remove access to a strategy": nothing is changed, and the answer says what it would do.
-    func previewDeleteAccessMany(id: String, body: IdsInput, options: RequestOptions?) async throws -> StrategyAccessRevokePreview
+    func previewDeleteAccessMany(id: String, body: IdsInput, options: RequestOptions) async throws -> StrategyAccessRevokePreview
 
     /// Delete several strategies
-    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteManyResult
+    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteManyResult
 
     /// Dry run of "Delete several strategies": nothing is changed, and the answer says what it would do.
-    func previewDeleteMany(body: IdsInput, options: RequestOptions?) async throws -> StrategiesDeletePreview
+    func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> StrategiesDeletePreview
 
     /// Disable a strategy
-    func disable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func disable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Disable a strategy": nothing is changed, and the answer says what it would do.
-    func previewDisable(id: String, options: RequestOptions?) async throws -> StrategyTogglePreview
+    func previewDisable(id: String, options: RequestOptions) async throws -> StrategyTogglePreview
 
     /// Disable several strategies
-    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Disable several strategies": nothing is changed, and the answer says what it would do.
-    func previewDisableMany(body: IdsInput, options: RequestOptions?) async throws -> StrategyTogglePreview
+    func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> StrategyTogglePreview
 
     /// Enable a strategy
-    func enable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func enable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Enable a strategy": nothing is changed, and the answer says what it would do.
-    func previewEnable(id: String, options: RequestOptions?) async throws -> StrategyTogglePreview
+    func previewEnable(id: String, options: RequestOptions) async throws -> StrategyTogglePreview
 
     /// Enable several strategies
-    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Enable several strategies": nothing is changed, and the answer says what it would do.
-    func previewEnableMany(body: IdsInput, options: RequestOptions?) async throws -> StrategyTogglePreview
+    func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> StrategyTogglePreview
 
     /// Get a strategy
-    func get(id: String, options: RequestOptions?) async throws -> Strategy
+    func get(id: String, options: RequestOptions) async throws -> Strategy
 
     /// Get a strategy webhook address
-    func getWebhook(id: String, options: RequestOptions?) async throws -> WebhookUrl
+    func getWebhook(id: String, options: RequestOptions) async throws -> WebhookUrl
 
     /// Give accounts access to a strategy
-    func grantAccess(id: String, body: GrantStrategyAccessInput, idempotencyKey: String?, options: RequestOptions?) async throws -> StrategyAccessGranted
+    func grantAccess(id: String, body: GrantStrategyAccessInput, idempotencyKey: String?, options: RequestOptions) async throws -> StrategyAccessGranted
 
     /// Dry run of "Give accounts access to a strategy": nothing is changed, and the answer says what it would do.
-    func previewGrantAccess(id: String, body: GrantStrategyAccessInput, options: RequestOptions?) async throws -> StrategyAccessGrantPreview
+    func previewGrantAccess(id: String, body: GrantStrategyAccessInput, options: RequestOptions) async throws -> StrategyAccessGrantPreview
 
     /// List strategies
-    func list(owned: Bool?, name: String?, symbol: String?, webhookId: String?, allowAnyTicker: Bool?, assetClass: AssetClass?, enabled: Bool?, visibility: StrategyVisibility?, orderBy: ListOrderBy?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> StrategyList
+    func list(owned: Bool?, name: String?, symbol: String?, webhookId: String?, allowAnyTicker: Bool?, assetClass: AssetClass?, enabled: Bool?, visibility: StrategyVisibility?, orderBy: ListOrderBy?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> StrategyList
 
     /// List the accounts that have access to a strategy
-    func listAccess(id: String, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> StrategyAccessList
+    func listAccess(id: String, limit: Int?, cursor: String?, options: RequestOptions) async throws -> StrategyAccessList
 
     /// Rotate a strategy webhook address
-    func rotateWebhook(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> WebhookUrl
+    func rotateWebhook(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> WebhookUrl
 
     /// Dry run of "Rotate a strategy webhook address": nothing is changed, and the answer says what it would do.
-    func previewRotateWebhook(id: String, options: RequestOptions?) async throws -> WebhookRotationPreview
+    func previewRotateWebhook(id: String, options: RequestOptions) async throws -> WebhookRotationPreview
 
     /// Update a strategy
-    func update(id: String, body: UpdateStrategyInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> StrategyUpdate
+    func update(id: String, body: UpdateStrategyInput?, idempotencyKey: String?, options: RequestOptions) async throws -> StrategyUpdate
 
     /// Dry run of "Update a strategy": nothing is changed, and the answer says what it would do.
-    func previewUpdate(id: String, body: UpdateStrategyInput?, options: RequestOptions?) async throws -> StrategyUpdatePreview
+    func previewUpdate(id: String, body: UpdateStrategyInput?, options: RequestOptions) async throws -> StrategyUpdatePreview
 }
 
 extension StrategiesResourceProtocol {
     public func create(body: CreateStrategyInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Strategy {
-        try await create(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await create(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewCreate(body: CreateStrategyInput, options: RequestOptions? = nil) async throws -> StrategyCreatePreview {
-        try await previewCreate(body: body, options: options)
+        try await previewCreate(body: body, options: options ?? RequestOptions())
     }
 
     public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
-        try await delete(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await delete(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Delete a strategy
@@ -961,7 +971,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> StrategyDeletePreview {
-        try await previewDelete(id: id, options: options)
+        try await previewDelete(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Delete a strategy": nothing is changed, and the answer says what it would do.
@@ -970,7 +980,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func deleteAccessMany(id: String, body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessRevoked {
-        try await deleteAccessMany(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await deleteAccessMany(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Remove access to a strategy
@@ -979,7 +989,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewDeleteAccessMany(id: String, body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyAccessRevokePreview {
-        try await previewDeleteAccessMany(id: id, body: body, options: options)
+        try await previewDeleteAccessMany(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Remove access to a strategy": nothing is changed, and the answer says what it would do.
@@ -988,15 +998,15 @@ extension StrategiesResourceProtocol {
     }
 
     public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
-        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategiesDeletePreview {
-        try await previewDeleteMany(body: body, options: options)
+        try await previewDeleteMany(body: body, options: options ?? RequestOptions())
     }
 
     public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await disable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await disable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Disable a strategy
@@ -1005,7 +1015,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
-        try await previewDisable(id: id, options: options)
+        try await previewDisable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Disable a strategy": nothing is changed, and the answer says what it would do.
@@ -1014,15 +1024,15 @@ extension StrategiesResourceProtocol {
     }
 
     public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
-        try await previewDisableMany(body: body, options: options)
+        try await previewDisableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await enable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await enable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Enable a strategy
@@ -1031,7 +1041,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
-        try await previewEnable(id: id, options: options)
+        try await previewEnable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Enable a strategy": nothing is changed, and the answer says what it would do.
@@ -1040,15 +1050,15 @@ extension StrategiesResourceProtocol {
     }
 
     public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
-        try await previewEnableMany(body: body, options: options)
+        try await previewEnableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func get(id: String, options: RequestOptions? = nil) async throws -> Strategy {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a strategy
@@ -1057,7 +1067,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func getWebhook(id: String, options: RequestOptions? = nil) async throws -> WebhookUrl {
-        try await getWebhook(id: id, options: options)
+        try await getWebhook(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a strategy webhook address
@@ -1066,7 +1076,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func grantAccess(id: String, body: GrantStrategyAccessInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessGranted {
-        try await grantAccess(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await grantAccess(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Give accounts access to a strategy
@@ -1075,7 +1085,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewGrantAccess(id: String, body: GrantStrategyAccessInput, options: RequestOptions? = nil) async throws -> StrategyAccessGrantPreview {
-        try await previewGrantAccess(id: id, body: body, options: options)
+        try await previewGrantAccess(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Give accounts access to a strategy": nothing is changed, and the answer says what it would do.
@@ -1084,7 +1094,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func list(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: String? = nil, allowAnyTicker: Bool? = nil, assetClass: AssetClass? = nil, enabled: Bool? = nil, visibility: StrategyVisibility? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> StrategyList {
-        try await list(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, options: options)
+        try await list(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -1100,7 +1110,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func listAccess(id: String, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessList {
-        try await listAccess(id: id, limit: limit, cursor: cursor, options: options)
+        try await listAccess(id: id, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// List the accounts that have access to a strategy
@@ -1120,8 +1130,13 @@ extension StrategiesResourceProtocol {
         }
     }
 
+    /// The items of every page of `listAccess`, in order: a page is requested when the loop reaches it.
+    public func listAccessAll(id: UUID, limit: Int? = nil, options: RequestOptions? = nil) -> PagedItems<StrategyAccess> {
+        return listAccessAll(id: id.uuidString, limit: limit, options: options)
+    }
+
     public func rotateWebhook(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> WebhookUrl {
-        try await rotateWebhook(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await rotateWebhook(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Rotate a strategy webhook address
@@ -1130,7 +1145,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewRotateWebhook(id: String, options: RequestOptions? = nil) async throws -> WebhookRotationPreview {
-        try await previewRotateWebhook(id: id, options: options)
+        try await previewRotateWebhook(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Rotate a strategy webhook address": nothing is changed, and the answer says what it would do.
@@ -1139,7 +1154,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func update(id: String, body: UpdateStrategyInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyUpdate {
-        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Update a strategy
@@ -1148,7 +1163,7 @@ extension StrategiesResourceProtocol {
     }
 
     public func previewUpdate(id: String, body: UpdateStrategyInput? = nil, options: RequestOptions? = nil) async throws -> StrategyUpdatePreview {
-        try await previewUpdate(id: id, body: body, options: options)
+        try await previewUpdate(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Update a strategy": nothing is changed, and the answer says what it would do.
@@ -1160,81 +1175,81 @@ extension StrategiesResourceProtocol {
 /// The `Streaming` operations of the API (`client.streaming`).
 public protocol StreamingResourceProtocol: Sendable {
     /// Open a streaming session
-    func open(body: CreateStreamingSessionInput?, options: RequestOptions?) async throws -> StreamingSession
+    func open(body: CreateStreamingSessionInput?, options: RequestOptions) async throws -> StreamingSession
 }
 
 extension StreamingResourceProtocol {
     public func open(body: CreateStreamingSessionInput? = nil, options: RequestOptions? = nil) async throws -> StreamingSession {
-        try await open(body: body, options: options)
+        try await open(body: body, options: options ?? RequestOptions())
     }
 }
 
 /// The `Subscriptions` operations of the API (`client.subscriptions`).
 public protocol SubscriptionsResourceProtocol: Sendable {
     /// Check a subscription before it goes live
-    func checkLiveReadiness(id: String, body: CheckLiveReadinessInput?, options: RequestOptions?) async throws -> LiveReadiness
+    func checkLiveReadiness(id: String, body: CheckLiveReadinessInput?, options: RequestOptions) async throws -> LiveReadiness
 
     /// Check the futures contracts of the subscriptions
-    func checkTickerRollover(subscriptionId: String?, options: RequestOptions?) async throws -> TickerRolloverCheck
+    func checkTickerRollover(subscriptionId: String?, options: RequestOptions) async throws -> TickerRolloverCheck
 
     /// Create a subscription
-    func create(body: CreateSubscriptionInput, idempotencyKey: String?, options: RequestOptions?) async throws -> Subscription
+    func create(body: CreateSubscriptionInput, idempotencyKey: String?, options: RequestOptions) async throws -> Subscription
 
     /// Dry run of "Create a subscription": nothing is changed, and the answer says what it would do.
-    func previewCreate(body: CreateSubscriptionInput, options: RequestOptions?) async throws -> SubscriptionCreatePreview
+    func previewCreate(body: CreateSubscriptionInput, options: RequestOptions) async throws -> SubscriptionCreatePreview
 
     /// Delete a subscription
-    func delete(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteResult
+    func delete(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteResult
 
     /// Dry run of "Delete a subscription": nothing is changed, and the answer says what it would do.
-    func previewDelete(id: String, options: RequestOptions?) async throws -> SubscriptionDeletePreview
+    func previewDelete(id: String, options: RequestOptions) async throws -> SubscriptionDeletePreview
 
     /// Delete several subscriptions
-    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> DeleteManyResult
+    func deleteMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> DeleteManyResult
 
     /// Dry run of "Delete several subscriptions": nothing is changed, and the answer says what it would do.
-    func previewDeleteMany(body: IdsInput, options: RequestOptions?) async throws -> SubscriptionsDeletePreview
+    func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionsDeletePreview
 
     /// Disable a subscription
-    func disable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func disable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Disable a subscription": nothing is changed, and the answer says what it would do.
-    func previewDisable(id: String, options: RequestOptions?) async throws -> SubscriptionTogglePreview
+    func previewDisable(id: String, options: RequestOptions) async throws -> SubscriptionTogglePreview
 
     /// Disable several subscriptions
-    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func disableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Disable several subscriptions": nothing is changed, and the answer says what it would do.
-    func previewDisableMany(body: IdsInput, options: RequestOptions?) async throws -> SubscriptionTogglePreview
+    func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionTogglePreview
 
     /// Enable a subscription
-    func enable(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleResult
+    func enable(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleResult
 
     /// Dry run of "Enable a subscription": nothing is changed, and the answer says what it would do.
-    func previewEnable(id: String, options: RequestOptions?) async throws -> SubscriptionTogglePreview
+    func previewEnable(id: String, options: RequestOptions) async throws -> SubscriptionTogglePreview
 
     /// Enable several subscriptions
-    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions?) async throws -> ToggleManyResult
+    func enableMany(body: IdsInput, idempotencyKey: String?, options: RequestOptions) async throws -> ToggleManyResult
 
     /// Dry run of "Enable several subscriptions": nothing is changed, and the answer says what it would do.
-    func previewEnableMany(body: IdsInput, options: RequestOptions?) async throws -> SubscriptionTogglePreview
+    func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionTogglePreview
 
     /// Get a subscription
-    func get(id: String, options: RequestOptions?) async throws -> Subscription
+    func get(id: String, options: RequestOptions) async throws -> Subscription
 
     /// List subscriptions
-    func list(name: String?, connectionAccountId: String?, mode: TradingMode?, strategyId: String?, symbol: String?, owned: Bool?, assetClass: AssetClass?, allowAnyTicker: Bool?, enabled: Bool?, orderBy: ListOrderBy?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> SubscriptionList
+    func list(name: String?, connectionAccountId: String?, mode: TradingMode?, strategyId: String?, symbol: String?, owned: Bool?, assetClass: AssetClass?, allowAnyTicker: Bool?, enabled: Bool?, orderBy: ListOrderBy?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> SubscriptionList
 
     /// Update a subscription
-    func update(id: String, body: UpdateSubscriptionInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> Subscription
+    func update(id: String, body: UpdateSubscriptionInput?, idempotencyKey: String?, options: RequestOptions) async throws -> Subscription
 
     /// Dry run of "Update a subscription": nothing is changed, and the answer says what it would do.
-    func previewUpdate(id: String, body: UpdateSubscriptionInput?, options: RequestOptions?) async throws -> SubscriptionUpdatePreview
+    func previewUpdate(id: String, body: UpdateSubscriptionInput?, options: RequestOptions) async throws -> SubscriptionUpdatePreview
 }
 
 extension SubscriptionsResourceProtocol {
     public func checkLiveReadiness(id: String, body: CheckLiveReadinessInput? = nil, options: RequestOptions? = nil) async throws -> LiveReadiness {
-        try await checkLiveReadiness(id: id, body: body, options: options)
+        try await checkLiveReadiness(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Check a subscription before it goes live
@@ -1243,19 +1258,19 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func checkTickerRollover(subscriptionId: String? = nil, options: RequestOptions? = nil) async throws -> TickerRolloverCheck {
-        try await checkTickerRollover(subscriptionId: subscriptionId, options: options)
+        try await checkTickerRollover(subscriptionId: subscriptionId, options: options ?? RequestOptions())
     }
 
     public func create(body: CreateSubscriptionInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Subscription {
-        try await create(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await create(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewCreate(body: CreateSubscriptionInput, options: RequestOptions? = nil) async throws -> SubscriptionCreatePreview {
-        try await previewCreate(body: body, options: options)
+        try await previewCreate(body: body, options: options ?? RequestOptions())
     }
 
     public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
-        try await delete(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await delete(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Delete a subscription
@@ -1264,7 +1279,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> SubscriptionDeletePreview {
-        try await previewDelete(id: id, options: options)
+        try await previewDelete(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Delete a subscription": nothing is changed, and the answer says what it would do.
@@ -1273,15 +1288,15 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
-        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await deleteMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionsDeletePreview {
-        try await previewDeleteMany(body: body, options: options)
+        try await previewDeleteMany(body: body, options: options ?? RequestOptions())
     }
 
     public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await disable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await disable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Disable a subscription
@@ -1290,7 +1305,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
-        try await previewDisable(id: id, options: options)
+        try await previewDisable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Disable a subscription": nothing is changed, and the answer says what it would do.
@@ -1299,15 +1314,15 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await disableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
-        try await previewDisableMany(body: body, options: options)
+        try await previewDisableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
-        try await enable(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await enable(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Enable a subscription
@@ -1316,7 +1331,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
-        try await previewEnable(id: id, options: options)
+        try await previewEnable(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Enable a subscription": nothing is changed, and the answer says what it would do.
@@ -1325,15 +1340,15 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
-        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options)
+        try await enableMany(body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
-        try await previewEnableMany(body: body, options: options)
+        try await previewEnableMany(body: body, options: options ?? RequestOptions())
     }
 
     public func get(id: String, options: RequestOptions? = nil) async throws -> Subscription {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a subscription
@@ -1342,7 +1357,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func list(name: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: AssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> SubscriptionList {
-        try await list(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, options: options)
+        try await list(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -1358,7 +1373,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func update(id: String, body: UpdateSubscriptionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Subscription {
-        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Update a subscription
@@ -1367,7 +1382,7 @@ extension SubscriptionsResourceProtocol {
     }
 
     public func previewUpdate(id: String, body: UpdateSubscriptionInput? = nil, options: RequestOptions? = nil) async throws -> SubscriptionUpdatePreview {
-        try await previewUpdate(id: id, body: body, options: options)
+        try await previewUpdate(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Update a subscription": nothing is changed, and the answer says what it would do.
@@ -1379,15 +1394,15 @@ extension SubscriptionsResourceProtocol {
 /// The `Tickers` operations of the API (`client.tickers`).
 public protocol TickersResourceProtocol: Sendable {
     /// Get a ticker
-    func get(id: String, options: RequestOptions?) async throws -> Ticker
+    func get(id: String, options: RequestOptions) async throws -> Ticker
 
     /// List tickers
-    func list(query: String?, exchange: Exchange?, assetClass: TickerAssetClass?, connectionAccountId: String?, mode: TradingMode?, includeContracts: Bool?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> TickerList
+    func list(query: String?, exchange: Exchange?, assetClass: TickerAssetClass?, connectionAccountId: String?, mode: TradingMode?, includeContracts: Bool?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> TickerList
 }
 
 extension TickersResourceProtocol {
     public func get(id: String, options: RequestOptions? = nil) async throws -> Ticker {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a ticker
@@ -1396,7 +1411,7 @@ extension TickersResourceProtocol {
     }
 
     public func list(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> TickerList {
-        try await list(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, options: options)
+        try await list(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -1415,51 +1430,51 @@ extension TickersResourceProtocol {
 /// The `Trades` operations of the API (`client.trades`).
 public protocol TradesResourceProtocol: Sendable {
     /// Approve a trade
-    func approve(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func approve(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Approve a trade": nothing is changed, and the answer says what it would do.
-    func previewApprove(id: String, options: RequestOptions?) async throws -> TradeActionPreview
+    func previewApprove(id: String, options: RequestOptions) async throws -> TradeActionPreview
 
     /// Get a trade
-    func get(id: String, options: RequestOptions?) async throws -> Trade
+    func get(id: String, options: RequestOptions) async throws -> Trade
 
     /// List trades
-    func list(id: String?, connectionAccountId: String?, mode: TradingMode?, strategyId: String?, subscriptionId: String?, signalId: String?, symbol: String?, status: TradeStatus?, assetClass: AssetClass?, dateRange: DateRange?, start: String?, end: String?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions?) async throws -> TradeList
+    func list(id: String?, connectionAccountId: String?, mode: TradingMode?, strategyId: String?, subscriptionId: String?, signalId: String?, symbol: String?, status: TradeStatus?, assetClass: AssetClass?, dateRange: DateRange?, start: String?, end: String?, fields: String?, limit: Int?, cursor: String?, options: RequestOptions) async throws -> TradeList
 
     /// Mark a trade as read
-    func markRead(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func markRead(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Mark a trade as read": nothing is changed, and the answer says what it would do.
-    func previewMarkRead(id: String, options: RequestOptions?) async throws -> TradeActionPreview
+    func previewMarkRead(id: String, options: RequestOptions) async throws -> TradeActionPreview
 
     /// Reject a trade
-    func reject(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func reject(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Reject a trade": nothing is changed, and the answer says what it would do.
-    func previewReject(id: String, options: RequestOptions?) async throws -> TradeActionPreview
+    func previewReject(id: String, options: RequestOptions) async throws -> TradeActionPreview
 
     /// Retry a trade
-    func retry(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func retry(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Retry a trade": nothing is changed, and the answer says what it would do.
-    func previewRetry(id: String, options: RequestOptions?) async throws -> TradeActionPreview
+    func previewRetry(id: String, options: RequestOptions) async throws -> TradeActionPreview
 
     /// Take a trade out of the queue
-    func unqueue(id: String, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func unqueue(id: String, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Take a trade out of the queue": nothing is changed, and the answer says what it would do.
-    func previewUnqueue(id: String, options: RequestOptions?) async throws -> TradeActionPreview
+    func previewUnqueue(id: String, options: RequestOptions) async throws -> TradeActionPreview
 
     /// Update a trade
-    func update(id: String, body: UpdateTradeInput?, idempotencyKey: String?, options: RequestOptions?) async throws -> Trade
+    func update(id: String, body: UpdateTradeInput?, idempotencyKey: String?, options: RequestOptions) async throws -> Trade
 
     /// Dry run of "Update a trade": nothing is changed, and the answer says what it would do.
-    func previewUpdate(id: String, body: UpdateTradeInput?, options: RequestOptions?) async throws -> TradeUpdatePreview
+    func previewUpdate(id: String, body: UpdateTradeInput?, options: RequestOptions) async throws -> TradeUpdatePreview
 }
 
 extension TradesResourceProtocol {
     public func approve(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await approve(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await approve(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Approve a trade
@@ -1468,7 +1483,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewApprove(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
-        try await previewApprove(id: id, options: options)
+        try await previewApprove(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Approve a trade": nothing is changed, and the answer says what it would do.
@@ -1477,7 +1492,7 @@ extension TradesResourceProtocol {
     }
 
     public func get(id: String, options: RequestOptions? = nil) async throws -> Trade {
-        try await get(id: id, options: options)
+        try await get(id: id, options: options ?? RequestOptions())
     }
 
     /// Get a trade
@@ -1486,7 +1501,7 @@ extension TradesResourceProtocol {
     }
 
     public func list(id: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, subscriptionId: String? = nil, signalId: String? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> TradeList {
-        try await list(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, options: options)
+        try await list(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, options: options ?? RequestOptions())
     }
 
     /// The items of every page of `list`, in order: a page is requested when the loop reaches it.
@@ -1502,7 +1517,7 @@ extension TradesResourceProtocol {
     }
 
     public func markRead(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await markRead(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await markRead(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Mark a trade as read
@@ -1511,7 +1526,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewMarkRead(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
-        try await previewMarkRead(id: id, options: options)
+        try await previewMarkRead(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Mark a trade as read": nothing is changed, and the answer says what it would do.
@@ -1520,7 +1535,7 @@ extension TradesResourceProtocol {
     }
 
     public func reject(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await reject(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await reject(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Reject a trade
@@ -1529,7 +1544,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewReject(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
-        try await previewReject(id: id, options: options)
+        try await previewReject(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Reject a trade": nothing is changed, and the answer says what it would do.
@@ -1538,7 +1553,7 @@ extension TradesResourceProtocol {
     }
 
     public func retry(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await retry(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await retry(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Retry a trade
@@ -1547,7 +1562,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewRetry(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
-        try await previewRetry(id: id, options: options)
+        try await previewRetry(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Retry a trade": nothing is changed, and the answer says what it would do.
@@ -1556,7 +1571,7 @@ extension TradesResourceProtocol {
     }
 
     public func unqueue(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await unqueue(id: id, idempotencyKey: idempotencyKey, options: options)
+        try await unqueue(id: id, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Take a trade out of the queue
@@ -1565,7 +1580,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewUnqueue(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
-        try await previewUnqueue(id: id, options: options)
+        try await previewUnqueue(id: id, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Take a trade out of the queue": nothing is changed, and the answer says what it would do.
@@ -1574,7 +1589,7 @@ extension TradesResourceProtocol {
     }
 
     public func update(id: String, body: UpdateTradeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
-        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options)
+        try await update(id: id, body: body, idempotencyKey: idempotencyKey, options: options ?? RequestOptions())
     }
 
     /// Update a trade
@@ -1583,7 +1598,7 @@ extension TradesResourceProtocol {
     }
 
     public func previewUpdate(id: String, body: UpdateTradeInput? = nil, options: RequestOptions? = nil) async throws -> TradeUpdatePreview {
-        try await previewUpdate(id: id, body: body, options: options)
+        try await previewUpdate(id: id, body: body, options: options ?? RequestOptions())
     }
 
     /// Dry run of "Update a trade": nothing is changed, and the answer says what it would do.
@@ -1685,7 +1700,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Get the account
-        public func get(options: RequestOptions? = nil) async throws -> AccountDetails {
+        public func get(options: RequestOptions) async throws -> AccountDetails {
             try await transport.send(options: options) { try await AccountAPI.getAccount(apiConfiguration: transport.configuration) }
         }
     }
@@ -1694,17 +1709,19 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Get a broker
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Broker {
-            try await transport.send(options: options) { try await BrokersAPI.getBroker(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Broker {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await BrokersAPI.getBroker(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// Get what a broker supports
-        public func getCapabilities(id: String, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> BrokerCapabilities {
-            try await transport.send(options: options) { try await BrokersAPI.getBrokerCapabilities(id: id, assetClass: assetClass, apiConfiguration: transport.configuration) }
+        public func getCapabilities(id: String, assetClass: AssetClass? = nil, options: RequestOptions) async throws -> BrokerCapabilities {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await BrokersAPI.getBrokerCapabilities(id: id, assetClass: assetClass, apiConfiguration: transport.configuration) }
         }
 
         /// List brokers
-        public func list(limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> BrokerList {
+        public func list(limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> BrokerList {
             try await transport.send(options: options) { try await BrokersAPI.listBrokers(limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
     }
@@ -1713,7 +1730,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Delete a connection account
-        public func delete(id: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
+        public func delete(id: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.deleteConnectionAccount(id: id, mode: mode, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeleteWritten(written) = outcome else {
@@ -1723,7 +1741,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete a connection account": nothing is changed, and the answer says what it would do.
-        public func previewDelete(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountDeletePreview {
+        public func previewDelete(id: String, mode: TradingMode? = nil, options: RequestOptions) async throws -> ConnectionAccountDeletePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.deleteConnectionAccount(id: id, mode: mode, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeletePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteConnectionAccount answered a write for a dry run.")
@@ -1732,7 +1751,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete several connection accounts
-        public func deleteMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
+        public func deleteMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.deleteConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeleteManyWritten(written) = outcome else {
@@ -1742,7 +1761,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete several connection accounts": nothing is changed, and the answer says what it would do.
-        public func previewDeleteMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountDeletePreview {
+        public func previewDeleteMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountDeletePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.deleteConnectionAccounts(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDeleteManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteConnectionAccounts answered a write for a dry run.")
@@ -1751,7 +1770,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable a connection account
-        public func disable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleResult {
+        public func disable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionAccountToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.disableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisableWritten(written) = outcome else {
@@ -1761,7 +1781,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable a connection account": nothing is changed, and the answer says what it would do.
-        public func previewDisable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
+        public func previewDisable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions) async throws -> ConnectionAccountTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.disableConnectionAccount(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableConnectionAccount answered a write for a dry run.")
@@ -1770,7 +1791,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable several connection accounts
-        public func disableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleManyResult {
+        public func disableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionAccountToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.disableConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisableManyWritten(written) = outcome else {
@@ -1780,7 +1801,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable several connection accounts": nothing is changed, and the answer says what it would do.
-        public func previewDisableMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
+        public func previewDisableMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountTogglePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.disableConnectionAccounts(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsDisableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableConnectionAccounts answered a write for a dry run.")
@@ -1789,7 +1810,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable a connection account
-        public func enable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleResult {
+        public func enable(id: String, body: ConnectionAccountModeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionAccountToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.enableConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnableWritten(written) = outcome else {
@@ -1799,7 +1821,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable a connection account": nothing is changed, and the answer says what it would do.
-        public func previewEnable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
+        public func previewEnable(id: String, body: ConnectionAccountModeInput? = nil, options: RequestOptions) async throws -> ConnectionAccountTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.enableConnectionAccount(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableConnectionAccount answered a write for a dry run.")
@@ -1808,7 +1831,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable several connection accounts
-        public func enableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountToggleManyResult {
+        public func enableMany(body: ConnectionAccountsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionAccountToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.enableConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnableManyWritten(written) = outcome else {
@@ -1818,7 +1841,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable several connection accounts": nothing is changed, and the answer says what it would do.
-        public func previewEnableMany(body: ConnectionAccountsInput, options: RequestOptions? = nil) async throws -> ConnectionAccountTogglePreview {
+        public func previewEnableMany(body: ConnectionAccountsInput, options: RequestOptions) async throws -> ConnectionAccountTogglePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.enableConnectionAccounts(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsEnableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableConnectionAccounts answered a write for a dry run.")
@@ -1827,22 +1850,25 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get a connection account
-        public func get(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccount {
-            try await transport.send(options: options) { try await ConnectionAccountsAPI.getConnectionAccount(id: id, mode: mode, apiConfiguration: transport.configuration) }
+        public func get(id: String, mode: TradingMode? = nil, options: RequestOptions) async throws -> ConnectionAccount {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await ConnectionAccountsAPI.getConnectionAccount(id: id, mode: mode, apiConfiguration: transport.configuration) }
         }
 
         /// Get the broker account
-        public func getBrokerAccount(id: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> BrokerAccount {
-            try await transport.send(options: options) { try await ConnectionAccountsAPI.getConnectionAccountBrokerAccount(id: id, mode: mode, apiConfiguration: transport.configuration) }
+        public func getBrokerAccount(id: String, mode: TradingMode? = nil, options: RequestOptions) async throws -> BrokerAccount {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await ConnectionAccountsAPI.getConnectionAccountBrokerAccount(id: id, mode: mode, apiConfiguration: transport.configuration) }
         }
 
         /// List connection accounts
-        public func list(connectionId: String? = nil, mode: TradingMode? = nil, name: String? = nil, broker: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionAccountList {
+        public func list(connectionId: String? = nil, mode: TradingMode? = nil, name: String? = nil, broker: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> ConnectionAccountList {
             try await transport.send(options: options) { try await ConnectionAccountsAPI.listConnectionAccounts(connectionId: connectionId, mode: mode, name: name, broker: broker, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Lock the entries of a connection account
-        public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
+        public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> LockResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.lockConnectionAccount(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockWritten(written) = outcome else {
@@ -1852,7 +1878,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Lock the entries of a connection account": nothing is changed, and the answer says what it would do.
-        public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions? = nil) async throws -> LockPreview {
+        public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions) async throws -> LockPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.lockConnectionAccount(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("lockConnectionAccount answered a write for a dry run.")
@@ -1861,7 +1888,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Lock the entries of several connection accounts
-        public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
+        public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> LockResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.lockConnectionAccounts(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockManyWritten(written) = outcome else {
@@ -1871,7 +1898,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Lock the entries of several connection accounts": nothing is changed, and the answer says what it would do.
-        public func previewLockMany(body: LockConnectionsInput, options: RequestOptions? = nil) async throws -> LockPreview {
+        public func previewLockMany(body: LockConnectionsInput, options: RequestOptions) async throws -> LockPreview {
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.lockConnectionAccounts(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsLockManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("lockConnectionAccounts answered a write for a dry run.")
@@ -1880,7 +1907,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Reset a TradersPost paper account
-        public func reset(id: String, body: ResetConnectionAccountInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionReset {
+        public func reset(id: String, body: ResetConnectionAccountInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionReset {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionAccountsAPI.resetConnectionAccount(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsResetWritten(written) = outcome else {
@@ -1890,7 +1918,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Reset a TradersPost paper account": nothing is changed, and the answer says what it would do.
-        public func previewReset(id: String, body: ResetConnectionAccountInput, options: RequestOptions? = nil) async throws -> ConnectionResetPreview {
+        public func previewReset(id: String, body: ResetConnectionAccountInput, options: RequestOptions) async throws -> ConnectionResetPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionAccountsAPI.resetConnectionAccount(id: id, body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsResetPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("resetConnectionAccount answered a write for a dry run.")
@@ -1899,8 +1928,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Verify a connection account
-        public func verify(id: String, mode: TradingMode? = nil, probe: Bool? = nil, options: RequestOptions? = nil) async throws -> ConnectionVerification {
-            try await transport.send(options: options) { try await ConnectionAccountsAPI.verifyConnectionAccount(id: id, mode: mode, probe: probe, apiConfiguration: transport.configuration) }
+        public func verify(id: String, mode: TradingMode? = nil, probe: Bool? = nil, options: RequestOptions) async throws -> ConnectionVerification {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await ConnectionAccountsAPI.verifyConnectionAccount(id: id, mode: mode, probe: probe, apiConfiguration: transport.configuration) }
         }
     }
 
@@ -1908,7 +1938,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Create a connection
-        public func create(body: CreateConnectionInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionCreation {
+        public func create(body: CreateConnectionInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ConnectionCreation {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.createConnection(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsCreateWritten(written) = outcome else {
@@ -1918,7 +1948,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Create a connection": nothing is changed, and the answer says what it would do.
-        public func previewCreate(body: CreateConnectionInput, options: RequestOptions? = nil) async throws -> ConnectionCreation {
+        public func previewCreate(body: CreateConnectionInput, options: RequestOptions) async throws -> ConnectionCreation {
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.createConnection(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsCreatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("createConnection answered a write for a dry run.")
@@ -1927,7 +1957,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete a broker connection
-        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
+        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.deleteConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeleteWritten(written) = outcome else {
@@ -1937,7 +1968,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete a broker connection": nothing is changed, and the answer says what it would do.
-        public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> ConnectionDeletePreview {
+        public func previewDelete(id: String, options: RequestOptions) async throws -> ConnectionDeletePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.deleteConnection(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeletePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteConnection answered a write for a dry run.")
@@ -1946,7 +1978,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete several broker connections
-        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
+        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.deleteConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeleteManyWritten(written) = outcome else {
@@ -1956,7 +1988,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete several broker connections": nothing is changed, and the answer says what it would do.
-        public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionsDeletePreview {
+        public func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionsDeletePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.deleteConnections(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDeleteManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteConnections answered a write for a dry run.")
@@ -1965,7 +1997,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable a broker connection
-        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.disableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisableWritten(written) = outcome else {
@@ -1975,7 +2008,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable a broker connection": nothing is changed, and the answer says what it would do.
-        public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
+        public func previewDisable(id: String, options: RequestOptions) async throws -> ConnectionTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.disableConnection(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableConnection answered a write for a dry run.")
@@ -1984,7 +2018,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable several broker connections
-        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.disableConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisableManyWritten(written) = outcome else {
@@ -1994,7 +2028,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable several broker connections": nothing is changed, and the answer says what it would do.
-        public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
+        public func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionTogglePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.disableConnections(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsDisableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableConnections answered a write for a dry run.")
@@ -2003,7 +2037,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable a broker connection
-        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.enableConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnableWritten(written) = outcome else {
@@ -2013,7 +2048,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable a broker connection": nothing is changed, and the answer says what it would do.
-        public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
+        public func previewEnable(id: String, options: RequestOptions) async throws -> ConnectionTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.enableConnection(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableConnection answered a write for a dry run.")
@@ -2022,7 +2058,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable several broker connections
-        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.enableConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnableManyWritten(written) = outcome else {
@@ -2032,7 +2068,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable several broker connections": nothing is changed, and the answer says what it would do.
-        public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> ConnectionTogglePreview {
+        public func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> ConnectionTogglePreview {
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.enableConnections(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsEnableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableConnections answered a write for a dry run.")
@@ -2041,17 +2077,19 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get a connection
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Connection {
-            try await transport.send(options: options) { try await ConnectionsAPI.getConnection(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Connection {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await ConnectionsAPI.getConnection(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// List connections
-        public func list(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> ConnectionList {
+        public func list(name: String? = nil, broker: String? = nil, enabled: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> ConnectionList {
             try await transport.send(options: options) { try await ConnectionsAPI.listConnections(name: name, broker: broker, enabled: enabled, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Lock the entries of a connection
-        public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
+        public func lock(id: String, body: LockConnectionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> LockResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.lockConnection(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockWritten(written) = outcome else {
@@ -2061,7 +2099,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Lock the entries of a connection": nothing is changed, and the answer says what it would do.
-        public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions? = nil) async throws -> LockPreview {
+        public func previewLock(id: String, body: LockConnectionInput? = nil, options: RequestOptions) async throws -> LockPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.lockConnection(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("lockConnection answered a write for a dry run.")
@@ -2070,7 +2109,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Lock the entries of several connections
-        public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> LockResult {
+        public func lockMany(body: LockConnectionsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> LockResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await ConnectionsAPI.lockConnections(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockManyWritten(written) = outcome else {
@@ -2080,7 +2119,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Lock the entries of several connections": nothing is changed, and the answer says what it would do.
-        public func previewLockMany(body: LockConnectionsInput, options: RequestOptions? = nil) async throws -> LockPreview {
+        public func previewLockMany(body: LockConnectionsInput, options: RequestOptions) async throws -> LockPreview {
             let outcome = try await transport.send(options: options) { try await ConnectionsAPI.lockConnections(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionsLockManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("lockConnections answered a write for a dry run.")
@@ -2093,13 +2132,15 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// List the option expirations of an underlying
-        public func listExpirations(id: String, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OptionExpirations {
-            try await transport.send(options: options) { try await OptionsAPI.listConnectionAccountOptionExpirations(id: id, symbol: symbol, expirationType: expirationType, mode: mode, apiConfiguration: transport.configuration) }
+        public func listExpirations(id: String, symbol: String, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions) async throws -> OptionExpirations {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await OptionsAPI.listConnectionAccountOptionExpirations(id: id, symbol: symbol, expirationType: expirationType, mode: mode, apiConfiguration: transport.configuration) }
         }
 
         /// List the option strikes of an expiration
-        public func listStrikes(id: String, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OptionStrikes {
-            try await transport.send(options: options) { try await OptionsAPI.listConnectionAccountOptionStrikes(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, apiConfiguration: transport.configuration) }
+        public func listStrikes(id: String, symbol: String, expirationDate: String, optionType: OptionType? = nil, strikeCount: Int? = nil, expirationType: ExpirationType? = nil, mode: TradingMode? = nil, options: RequestOptions) async throws -> OptionStrikes {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await OptionsAPI.listConnectionAccountOptionStrikes(id: id, symbol: symbol, expirationDate: expirationDate, optionType: optionType, strikeCount: strikeCount, expirationType: expirationType, mode: mode, apiConfiguration: transport.configuration) }
         }
     }
 
@@ -2107,7 +2148,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Cancel an order of a connection account
-        public func cancel(id: String, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderCancel {
+        public func cancel(id: String, orderId: String, mode: TradingMode? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> OrderCancel {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(orderId, "orderId")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.cancelConnectionAccountOrder(id: id, orderId: orderId, mode: mode, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelWritten(written) = outcome else {
@@ -2117,7 +2160,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Cancel an order of a connection account": nothing is changed, and the answer says what it would do.
-        public func previewCancel(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> OrderCancelPreview {
+        public func previewCancel(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions) async throws -> OrderCancelPreview {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(orderId, "orderId")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await OrdersAPI.cancelConnectionAccountOrder(id: id, orderId: orderId, mode: mode, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("cancelConnectionAccountOrder answered a write for a dry run.")
@@ -2126,7 +2171,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Cancel the open orders of a connection account
-        public func cancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrdersCancel {
+        public func cancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> OrdersCancel {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.cancelAllConnectionAccountOrders(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelAllWritten(written) = outcome else {
@@ -2136,7 +2182,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Cancel the open orders of a connection account": nothing is changed, and the answer says what it would do.
-        public func previewCancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions? = nil) async throws -> OrdersCancelPreview {
+        public func previewCancelAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions) async throws -> OrdersCancelPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await OrdersAPI.cancelAllConnectionAccountOrders(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCancelAllPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("cancelAllConnectionAccountOrders answered a write for a dry run.")
@@ -2145,7 +2192,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Create an order
-        public func create(id: String, body: CreateOrderInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderCreated {
+        public func create(id: String, body: CreateOrderInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> OrderCreated {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.createConnectionAccountOrder(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCreateWritten(written) = outcome else {
@@ -2155,7 +2203,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Create an order": nothing is changed, and the answer says what it would do.
-        public func previewCreate(id: String, body: CreateOrderInput, options: RequestOptions? = nil) async throws -> OrderPlan {
+        public func previewCreate(id: String, body: CreateOrderInput, options: RequestOptions) async throws -> OrderPlan {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await OrdersAPI.createConnectionAccountOrder(id: id, body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersCreatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("createConnectionAccountOrder answered a write for a dry run.")
@@ -2164,17 +2213,22 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get an order of a connection account
-        public func get(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> Order {
-            try await transport.send(options: options) { try await OrdersAPI.getConnectionAccountOrder(id: id, orderId: orderId, mode: mode, apiConfiguration: transport.configuration) }
+        public func get(id: String, orderId: String, mode: TradingMode? = nil, options: RequestOptions) async throws -> Order {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(orderId, "orderId")
+            return try await transport.send(options: options) { try await OrdersAPI.getConnectionAccountOrder(id: id, orderId: orderId, mode: mode, apiConfiguration: transport.configuration) }
         }
 
         /// List the orders of a connection account
-        public func list(id: String, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> OrderList {
-            try await transport.send(options: options) { try await OrdersAPI.listConnectionAccountOrders(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
+        public func list(id: String, mode: TradingMode? = nil, status: OrderStatusFilter? = nil, symbols: String? = nil, assetClasses: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> OrderList {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await OrdersAPI.listConnectionAccountOrders(id: id, mode: mode, status: status, symbols: symbols, assetClasses: assetClasses, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Modify an open order
-        public func modify(id: String, orderId: String, body: ModifyOrderInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> OrderModified {
+        public func modify(id: String, orderId: String, body: ModifyOrderInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> OrderModified {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(orderId, "orderId")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await OrdersAPI.modifyConnectionAccountOrder(id: id, orderId: orderId, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersModifyWritten(written) = outcome else {
@@ -2184,7 +2238,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Modify an open order": nothing is changed, and the answer says what it would do.
-        public func previewModify(id: String, orderId: String, body: ModifyOrderInput? = nil, options: RequestOptions? = nil) async throws -> OrderModifyPreview {
+        public func previewModify(id: String, orderId: String, body: ModifyOrderInput? = nil, options: RequestOptions) async throws -> OrderModifyPreview {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(orderId, "orderId")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await OrdersAPI.modifyConnectionAccountOrder(id: id, orderId: orderId, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsOrdersModifyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("modifyConnectionAccountOrder answered a write for a dry run.")
@@ -2197,7 +2253,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Close a position of a connection account
-        public func close(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> PositionClose {
+        public func close(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> PositionClose {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(symbol, "symbol")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await PositionsAPI.closeConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsCloseWritten(written) = outcome else {
@@ -2207,7 +2265,9 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Close a position of a connection account": nothing is changed, and the answer says what it would do.
-        public func previewClose(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> PositionClosePreview {
+        public func previewClose(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions) async throws -> PositionClosePreview {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(symbol, "symbol")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await PositionsAPI.closeConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsClosePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("closeConnectionAccountPosition answered a write for a dry run.")
@@ -2216,7 +2276,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Close every position of a connection account
-        public func closeAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> PositionsClose {
+        public func closeAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> PositionsClose {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, brokerOrder: true, idempotencyKey: idempotencyKey) { try await PositionsAPI.closeAllConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsCloseAllWritten(written) = outcome else {
@@ -2226,7 +2287,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Close every position of a connection account": nothing is changed, and the answer says what it would do.
-        public func previewCloseAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions? = nil) async throws -> PositionsClosePreview {
+        public func previewCloseAll(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, options: RequestOptions) async throws -> PositionsClosePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options, brokerOrder: true) { try await PositionsAPI.closeAllConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeConnectionAccountsPositionsCloseAllPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("closeAllConnectionAccountPositions answered a write for a dry run.")
@@ -2235,13 +2297,16 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get the position of a connection account in a symbol
-        public func get(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions? = nil) async throws -> Position {
-            try await transport.send(options: options) { try await PositionsAPI.getConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: transport.configuration) }
+        public func get(id: String, symbol: String, mode: TradingMode? = nil, assetClass: AssetClass? = nil, options: RequestOptions) async throws -> Position {
+            try Transport.pathID(id, "id")
+            try Transport.pathID(symbol, "symbol")
+            return try await transport.send(options: options) { try await PositionsAPI.getConnectionAccountPosition(id: id, symbol: symbol, mode: mode, assetClass: assetClass, apiConfiguration: transport.configuration) }
         }
 
         /// List the positions of a connection account
-        public func list(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> PositionList {
-            try await transport.send(options: options) { try await PositionsAPI.listConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
+        public func list(id: String, mode: TradingMode? = nil, symbols: String? = nil, assetClasses: String? = nil, quoteCurrency: QuoteCurrency? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> PositionList {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await PositionsAPI.listConnectionAccountPositions(id: id, mode: mode, symbols: symbols, assetClasses: assetClasses, quoteCurrency: quoteCurrency, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
     }
 
@@ -2249,13 +2314,15 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Get a quote
-        public func get(id: String, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> Quote {
-            try await transport.send(options: options) { try await QuotesAPI.getConnectionAccountQuote(id: id, symbol: symbol, assetClass: assetClass, mode: mode, apiConfiguration: transport.configuration) }
+        public func get(id: String, symbol: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions) async throws -> Quote {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await QuotesAPI.getConnectionAccountQuote(id: id, symbol: symbol, assetClass: assetClass, mode: mode, apiConfiguration: transport.configuration) }
         }
 
         /// Get quotes
-        public func list(id: String, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions? = nil) async throws -> QuoteList {
-            try await transport.send(options: options) { try await QuotesAPI.listConnectionAccountQuotes(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: transport.configuration) }
+        public func list(id: String, symbols: String, assetClass: TickerAssetClass? = nil, mode: TradingMode? = nil, options: RequestOptions) async throws -> QuoteList {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await QuotesAPI.listConnectionAccountQuotes(id: id, symbols: symbols, assetClass: assetClass, mode: mode, apiConfiguration: transport.configuration) }
         }
     }
 
@@ -2263,22 +2330,23 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Build a signal alert
-        public func build(body: BuildSignalInput, options: RequestOptions? = nil) async throws -> SignalBuild {
+        public func build(body: BuildSignalInput, options: RequestOptions) async throws -> SignalBuild {
             try await transport.send(options: options) { try await SignalsAPI.buildSignal(body: body, apiConfiguration: transport.configuration) }
         }
 
         /// Get a signal
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Signal {
-            try await transport.send(options: options) { try await SignalsAPI.getSignal(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Signal {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await SignalsAPI.getSignal(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// List signals
-        public func list(strategyId: String? = nil, webhookId: String? = nil, symbol: String? = nil, status: SignalStatusFilter? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> SignalList {
+        public func list(strategyId: String? = nil, webhookId: String? = nil, symbol: String? = nil, status: SignalStatusFilter? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> SignalList {
             try await transport.send(options: options) { try await SignalsAPI.listSignals(strategyId: strategyId, webhookId: webhookId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Submit a signal
-        public func submit(body: SubmitSignalInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> SignalSubmission {
+        public func submit(body: SubmitSignalInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> SignalSubmission {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SignalsAPI.submitSignal(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSignalsSubmitWritten(written) = outcome else {
@@ -2288,7 +2356,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Submit a signal": nothing is changed, and the answer says what it would do.
-        public func previewSubmit(body: SubmitSignalInput, options: RequestOptions? = nil) async throws -> SignalDryRun {
+        public func previewSubmit(body: SubmitSignalInput, options: RequestOptions) async throws -> SignalDryRun {
             let outcome = try await transport.send(options: options) { try await SignalsAPI.submitSignal(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSignalsSubmitPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("submitSignal answered a write for a dry run.")
@@ -2301,7 +2369,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Create a strategy
-        public func create(body: CreateStrategyInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Strategy {
+        public func create(body: CreateStrategyInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Strategy {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.createStrategy(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesCreateWritten(written) = outcome else {
@@ -2311,7 +2379,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Create a strategy": nothing is changed, and the answer says what it would do.
-        public func previewCreate(body: CreateStrategyInput, options: RequestOptions? = nil) async throws -> StrategyCreatePreview {
+        public func previewCreate(body: CreateStrategyInput, options: RequestOptions) async throws -> StrategyCreatePreview {
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.createStrategy(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesCreatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("createStrategy answered a write for a dry run.")
@@ -2320,7 +2388,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete a strategy
-        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
+        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeleteWritten(written) = outcome else {
@@ -2330,7 +2399,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete a strategy": nothing is changed, and the answer says what it would do.
-        public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> StrategyDeletePreview {
+        public func previewDelete(id: String, options: RequestOptions) async throws -> StrategyDeletePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.deleteStrategy(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeletePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteStrategy answered a write for a dry run.")
@@ -2339,7 +2409,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Remove access to a strategy
-        public func deleteAccessMany(id: String, body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessRevoked {
+        public func deleteAccessMany(id: String, body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> StrategyAccessRevoked {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategyAccesses(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessDeleteManyWritten(written) = outcome else {
@@ -2349,7 +2420,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Remove access to a strategy": nothing is changed, and the answer says what it would do.
-        public func previewDeleteAccessMany(id: String, body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyAccessRevokePreview {
+        public func previewDeleteAccessMany(id: String, body: IdsInput, options: RequestOptions) async throws -> StrategyAccessRevokePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.deleteStrategyAccesses(id: id, body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessDeleteManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteStrategyAccesses answered a write for a dry run.")
@@ -2358,7 +2430,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete several strategies
-        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
+        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.deleteStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeleteManyWritten(written) = outcome else {
@@ -2368,7 +2440,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete several strategies": nothing is changed, and the answer says what it would do.
-        public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategiesDeletePreview {
+        public func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> StrategiesDeletePreview {
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.deleteStrategies(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDeleteManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteStrategies answered a write for a dry run.")
@@ -2377,7 +2449,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable a strategy
-        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.disableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisableWritten(written) = outcome else {
@@ -2387,7 +2460,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable a strategy": nothing is changed, and the answer says what it would do.
-        public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
+        public func previewDisable(id: String, options: RequestOptions) async throws -> StrategyTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.disableStrategy(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableStrategy answered a write for a dry run.")
@@ -2396,7 +2470,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable several strategies
-        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.disableStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisableManyWritten(written) = outcome else {
@@ -2406,7 +2480,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable several strategies": nothing is changed, and the answer says what it would do.
-        public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
+        public func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> StrategyTogglePreview {
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.disableStrategies(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesDisableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableStrategies answered a write for a dry run.")
@@ -2415,7 +2489,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable a strategy
-        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.enableStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnableWritten(written) = outcome else {
@@ -2425,7 +2500,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable a strategy": nothing is changed, and the answer says what it would do.
-        public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
+        public func previewEnable(id: String, options: RequestOptions) async throws -> StrategyTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.enableStrategy(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableStrategy answered a write for a dry run.")
@@ -2434,7 +2510,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable several strategies
-        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.enableStrategies(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnableManyWritten(written) = outcome else {
@@ -2444,7 +2520,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable several strategies": nothing is changed, and the answer says what it would do.
-        public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> StrategyTogglePreview {
+        public func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> StrategyTogglePreview {
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.enableStrategies(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesEnableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableStrategies answered a write for a dry run.")
@@ -2453,17 +2529,20 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get a strategy
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Strategy {
-            try await transport.send(options: options) { try await StrategiesAPI.getStrategy(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Strategy {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await StrategiesAPI.getStrategy(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// Get a strategy webhook address
-        public func getWebhook(id: String, options: RequestOptions? = nil) async throws -> WebhookUrl {
-            try await transport.send(options: options) { try await StrategiesAPI.getStrategyWebhook(id: id, apiConfiguration: transport.configuration) }
+        public func getWebhook(id: String, options: RequestOptions) async throws -> WebhookUrl {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await StrategiesAPI.getStrategyWebhook(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// Give accounts access to a strategy
-        public func grantAccess(id: String, body: GrantStrategyAccessInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessGranted {
+        public func grantAccess(id: String, body: GrantStrategyAccessInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> StrategyAccessGranted {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.grantStrategyAccess(id: id, body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessGrantWritten(written) = outcome else {
@@ -2473,7 +2552,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Give accounts access to a strategy": nothing is changed, and the answer says what it would do.
-        public func previewGrantAccess(id: String, body: GrantStrategyAccessInput, options: RequestOptions? = nil) async throws -> StrategyAccessGrantPreview {
+        public func previewGrantAccess(id: String, body: GrantStrategyAccessInput, options: RequestOptions) async throws -> StrategyAccessGrantPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.grantStrategyAccess(id: id, body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesAccessGrantPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("grantStrategyAccess answered a write for a dry run.")
@@ -2482,17 +2562,19 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// List strategies
-        public func list(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: String? = nil, allowAnyTicker: Bool? = nil, assetClass: AssetClass? = nil, enabled: Bool? = nil, visibility: StrategyVisibility? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> StrategyList {
+        public func list(owned: Bool? = nil, name: String? = nil, symbol: String? = nil, webhookId: String? = nil, allowAnyTicker: Bool? = nil, assetClass: AssetClass? = nil, enabled: Bool? = nil, visibility: StrategyVisibility? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> StrategyList {
             try await transport.send(options: options) { try await StrategiesAPI.listStrategies(owned: owned, name: name, symbol: symbol, webhookId: webhookId, allowAnyTicker: allowAnyTicker, assetClass: assetClass, enabled: enabled, visibility: visibility, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// List the accounts that have access to a strategy
-        public func listAccess(id: String, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> StrategyAccessList {
-            try await transport.send(options: options) { try await StrategiesAPI.listStrategyAccess(id: id, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
+        public func listAccess(id: String, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> StrategyAccessList {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await StrategiesAPI.listStrategyAccess(id: id, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Rotate a strategy webhook address
-        public func rotateWebhook(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> WebhookUrl {
+        public func rotateWebhook(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> WebhookUrl {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.rotateStrategyWebhook(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesWebhookRotateWritten(written) = outcome else {
@@ -2502,7 +2584,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Rotate a strategy webhook address": nothing is changed, and the answer says what it would do.
-        public func previewRotateWebhook(id: String, options: RequestOptions? = nil) async throws -> WebhookRotationPreview {
+        public func previewRotateWebhook(id: String, options: RequestOptions) async throws -> WebhookRotationPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.rotateStrategyWebhook(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesWebhookRotatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("rotateStrategyWebhook answered a write for a dry run.")
@@ -2511,7 +2594,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Update a strategy
-        public func update(id: String, body: UpdateStrategyInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> StrategyUpdate {
+        public func update(id: String, body: UpdateStrategyInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> StrategyUpdate {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await StrategiesAPI.updateStrategy(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesUpdateWritten(written) = outcome else {
@@ -2521,7 +2605,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Update a strategy": nothing is changed, and the answer says what it would do.
-        public func previewUpdate(id: String, body: UpdateStrategyInput? = nil, options: RequestOptions? = nil) async throws -> StrategyUpdatePreview {
+        public func previewUpdate(id: String, body: UpdateStrategyInput? = nil, options: RequestOptions) async throws -> StrategyUpdatePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await StrategiesAPI.updateStrategy(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeStrategiesUpdatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("updateStrategy answered a write for a dry run.")
@@ -2534,7 +2619,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Open a streaming session
-        public func open(body: CreateStreamingSessionInput? = nil, options: RequestOptions? = nil) async throws -> StreamingSession {
+        public func open(body: CreateStreamingSessionInput? = nil, options: RequestOptions) async throws -> StreamingSession {
             try await transport.send(options: options) { try await StreamingAPI.createStreamingSession(body: body, apiConfiguration: transport.configuration) }
         }
     }
@@ -2543,17 +2628,18 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Check a subscription before it goes live
-        public func checkLiveReadiness(id: String, body: CheckLiveReadinessInput? = nil, options: RequestOptions? = nil) async throws -> LiveReadiness {
-            try await transport.send(options: options) { try await SubscriptionsAPI.checkSubscriptionLiveReadiness(id: id, body: body, apiConfiguration: transport.configuration) }
+        public func checkLiveReadiness(id: String, body: CheckLiveReadinessInput? = nil, options: RequestOptions) async throws -> LiveReadiness {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await SubscriptionsAPI.checkSubscriptionLiveReadiness(id: id, body: body, apiConfiguration: transport.configuration) }
         }
 
         /// Check the futures contracts of the subscriptions
-        public func checkTickerRollover(subscriptionId: String? = nil, options: RequestOptions? = nil) async throws -> TickerRolloverCheck {
+        public func checkTickerRollover(subscriptionId: String? = nil, options: RequestOptions) async throws -> TickerRolloverCheck {
             try await transport.send(options: options) { try await SubscriptionsAPI.checkSubscriptionTickerRollover(subscriptionId: subscriptionId, apiConfiguration: transport.configuration) }
         }
 
         /// Create a subscription
-        public func create(body: CreateSubscriptionInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Subscription {
+        public func create(body: CreateSubscriptionInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Subscription {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.createSubscription(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsCreateWritten(written) = outcome else {
@@ -2563,7 +2649,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Create a subscription": nothing is changed, and the answer says what it would do.
-        public func previewCreate(body: CreateSubscriptionInput, options: RequestOptions? = nil) async throws -> SubscriptionCreatePreview {
+        public func previewCreate(body: CreateSubscriptionInput, options: RequestOptions) async throws -> SubscriptionCreatePreview {
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.createSubscription(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsCreatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("createSubscription answered a write for a dry run.")
@@ -2572,7 +2658,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete a subscription
-        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteResult {
+        public func delete(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.deleteSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeleteWritten(written) = outcome else {
@@ -2582,7 +2669,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete a subscription": nothing is changed, and the answer says what it would do.
-        public func previewDelete(id: String, options: RequestOptions? = nil) async throws -> SubscriptionDeletePreview {
+        public func previewDelete(id: String, options: RequestOptions) async throws -> SubscriptionDeletePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.deleteSubscription(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeletePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteSubscription answered a write for a dry run.")
@@ -2591,7 +2679,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Delete several subscriptions
-        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> DeleteManyResult {
+        public func deleteMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> DeleteManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.deleteSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeleteManyWritten(written) = outcome else {
@@ -2601,7 +2689,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Delete several subscriptions": nothing is changed, and the answer says what it would do.
-        public func previewDeleteMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionsDeletePreview {
+        public func previewDeleteMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionsDeletePreview {
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.deleteSubscriptions(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDeleteManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("deleteSubscriptions answered a write for a dry run.")
@@ -2610,7 +2698,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable a subscription
-        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func disable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.disableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisableWritten(written) = outcome else {
@@ -2620,7 +2709,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable a subscription": nothing is changed, and the answer says what it would do.
-        public func previewDisable(id: String, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
+        public func previewDisable(id: String, options: RequestOptions) async throws -> SubscriptionTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.disableSubscription(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableSubscription answered a write for a dry run.")
@@ -2629,7 +2719,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Disable several subscriptions
-        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func disableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.disableSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisableManyWritten(written) = outcome else {
@@ -2639,7 +2729,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Disable several subscriptions": nothing is changed, and the answer says what it would do.
-        public func previewDisableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
+        public func previewDisableMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionTogglePreview {
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.disableSubscriptions(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsDisableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("disableSubscriptions answered a write for a dry run.")
@@ -2648,7 +2738,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable a subscription
-        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleResult {
+        public func enable(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleResult {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.enableSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnableWritten(written) = outcome else {
@@ -2658,7 +2749,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable a subscription": nothing is changed, and the answer says what it would do.
-        public func previewEnable(id: String, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
+        public func previewEnable(id: String, options: RequestOptions) async throws -> SubscriptionTogglePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.enableSubscription(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnablePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableSubscription answered a write for a dry run.")
@@ -2667,7 +2759,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Enable several subscriptions
-        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> ToggleManyResult {
+        public func enableMany(body: IdsInput, idempotencyKey: String? = nil, options: RequestOptions) async throws -> ToggleManyResult {
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.enableSubscriptions(body: body, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnableManyWritten(written) = outcome else {
@@ -2677,7 +2769,7 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Enable several subscriptions": nothing is changed, and the answer says what it would do.
-        public func previewEnableMany(body: IdsInput, options: RequestOptions? = nil) async throws -> SubscriptionTogglePreview {
+        public func previewEnableMany(body: IdsInput, options: RequestOptions) async throws -> SubscriptionTogglePreview {
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.enableSubscriptions(body: body, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsEnableManyPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("enableSubscriptions answered a write for a dry run.")
@@ -2686,17 +2778,19 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get a subscription
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Subscription {
-            try await transport.send(options: options) { try await SubscriptionsAPI.getSubscription(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Subscription {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await SubscriptionsAPI.getSubscription(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// List subscriptions
-        public func list(name: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: AssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> SubscriptionList {
+        public func list(name: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, symbol: String? = nil, owned: Bool? = nil, assetClass: AssetClass? = nil, allowAnyTicker: Bool? = nil, enabled: Bool? = nil, orderBy: ListOrderBy? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> SubscriptionList {
             try await transport.send(options: options) { try await SubscriptionsAPI.listSubscriptions(name: name, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, symbol: symbol, owned: owned, assetClass: assetClass, allowAnyTicker: allowAnyTicker, enabled: enabled, orderBy: orderBy, fields: fields, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Update a subscription
-        public func update(id: String, body: UpdateSubscriptionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Subscription {
+        public func update(id: String, body: UpdateSubscriptionInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Subscription {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await SubscriptionsAPI.updateSubscription(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsUpdateWritten(written) = outcome else {
@@ -2706,7 +2800,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Update a subscription": nothing is changed, and the answer says what it would do.
-        public func previewUpdate(id: String, body: UpdateSubscriptionInput? = nil, options: RequestOptions? = nil) async throws -> SubscriptionUpdatePreview {
+        public func previewUpdate(id: String, body: UpdateSubscriptionInput? = nil, options: RequestOptions) async throws -> SubscriptionUpdatePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await SubscriptionsAPI.updateSubscription(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeSubscriptionsUpdatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("updateSubscription answered a write for a dry run.")
@@ -2719,12 +2814,13 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Get a ticker
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Ticker {
-            try await transport.send(options: options) { try await TickersAPI.getTicker(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Ticker {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await TickersAPI.getTicker(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// List tickers
-        public func list(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> TickerList {
+        public func list(query: String? = nil, exchange: Exchange? = nil, assetClass: TickerAssetClass? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, includeContracts: Bool? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> TickerList {
             try await transport.send(options: options) { try await TickersAPI.listTickers(query: query, exchange: exchange, assetClass: assetClass, connectionAccountId: connectionAccountId, mode: mode, includeContracts: includeContracts, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
     }
@@ -2733,7 +2829,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         let transport: Transport
 
         /// Approve a trade
-        public func approve(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func approve(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.approveTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesApproveWritten(written) = outcome else {
@@ -2743,7 +2840,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Approve a trade": nothing is changed, and the answer says what it would do.
-        public func previewApprove(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
+        public func previewApprove(id: String, options: RequestOptions) async throws -> TradeActionPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.approveTrade(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeTradesApprovePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("approveTrade answered a write for a dry run.")
@@ -2752,17 +2850,19 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Get a trade
-        public func get(id: String, options: RequestOptions? = nil) async throws -> Trade {
-            try await transport.send(options: options) { try await TradesAPI.getTrade(id: id, apiConfiguration: transport.configuration) }
+        public func get(id: String, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
+            return try await transport.send(options: options) { try await TradesAPI.getTrade(id: id, apiConfiguration: transport.configuration) }
         }
 
         /// List trades
-        public func list(id: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, subscriptionId: String? = nil, signalId: String? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions? = nil) async throws -> TradeList {
+        public func list(id: String? = nil, connectionAccountId: String? = nil, mode: TradingMode? = nil, strategyId: String? = nil, subscriptionId: String? = nil, signalId: String? = nil, symbol: String? = nil, status: TradeStatus? = nil, assetClass: AssetClass? = nil, dateRange: DateRange? = nil, start: String? = nil, end: String? = nil, fields: String? = nil, limit: Int? = nil, cursor: String? = nil, options: RequestOptions) async throws -> TradeList {
             try await transport.send(options: options) { try await TradesAPI.listTrades(id: id, connectionAccountId: connectionAccountId, mode: mode, strategyId: strategyId, subscriptionId: subscriptionId, signalId: signalId, symbol: symbol, status: status, assetClass: assetClass, dateRange: dateRange, start: start, end: end, fields: fields, limit: limit, cursor: cursor, apiConfiguration: transport.configuration) }
         }
 
         /// Mark a trade as read
-        public func markRead(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func markRead(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.markTradeRead(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesMarkReadWritten(written) = outcome else {
@@ -2772,7 +2872,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Mark a trade as read": nothing is changed, and the answer says what it would do.
-        public func previewMarkRead(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
+        public func previewMarkRead(id: String, options: RequestOptions) async throws -> TradeActionPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.markTradeRead(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeTradesMarkReadPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("markTradeRead answered a write for a dry run.")
@@ -2781,7 +2882,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Reject a trade
-        public func reject(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func reject(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.rejectTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRejectWritten(written) = outcome else {
@@ -2791,7 +2893,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Reject a trade": nothing is changed, and the answer says what it would do.
-        public func previewReject(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
+        public func previewReject(id: String, options: RequestOptions) async throws -> TradeActionPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.rejectTrade(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRejectPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("rejectTrade answered a write for a dry run.")
@@ -2800,7 +2903,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Retry a trade
-        public func retry(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func retry(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.retryTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRetryWritten(written) = outcome else {
@@ -2810,7 +2914,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Retry a trade": nothing is changed, and the answer says what it would do.
-        public func previewRetry(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
+        public func previewRetry(id: String, options: RequestOptions) async throws -> TradeActionPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.retryTrade(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeTradesRetryPreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("retryTrade answered a write for a dry run.")
@@ -2819,7 +2924,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Take a trade out of the queue
-        public func unqueue(id: String, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func unqueue(id: String, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.unqueueTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUnqueueWritten(written) = outcome else {
@@ -2829,7 +2935,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Take a trade out of the queue": nothing is changed, and the answer says what it would do.
-        public func previewUnqueue(id: String, options: RequestOptions? = nil) async throws -> TradeActionPreview {
+        public func previewUnqueue(id: String, options: RequestOptions) async throws -> TradeActionPreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.unqueueTrade(id: id, idempotencyKey: nil, dryRun: true, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUnqueuePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("unqueueTrade answered a write for a dry run.")
@@ -2838,7 +2945,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Update a trade
-        public func update(id: String, body: UpdateTradeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions? = nil) async throws -> Trade {
+        public func update(id: String, body: UpdateTradeInput? = nil, idempotencyKey: String? = nil, options: RequestOptions) async throws -> Trade {
+            try Transport.pathID(id, "id")
             let idempotencyKey = try Transport.key(idempotencyKey, options)
             let outcome = try await transport.send(options: options, write: true, idempotencyKey: idempotencyKey) { try await TradesAPI.updateTrade(id: id, idempotencyKey: idempotencyKey, dryRun: nil, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUpdateWritten(written) = outcome else {
@@ -2848,7 +2956,8 @@ public final class TradersPostClient: TradersPostClientProtocol {
         }
 
         /// Dry run of "Update a trade": nothing is changed, and the answer says what it would do.
-        public func previewUpdate(id: String, body: UpdateTradeInput? = nil, options: RequestOptions? = nil) async throws -> TradeUpdatePreview {
+        public func previewUpdate(id: String, body: UpdateTradeInput? = nil, options: RequestOptions) async throws -> TradeUpdatePreview {
+            try Transport.pathID(id, "id")
             let outcome = try await transport.send(options: options) { try await TradesAPI.updateTrade(id: id, idempotencyKey: nil, dryRun: true, body: body, apiConfiguration: transport.configuration) }
             guard case let .typeTradesUpdatePreviewed(previewed) = outcome else {
                 throw TradersPostError.unexpected("updateTrade answered a write for a dry run.")

@@ -9,11 +9,12 @@ public struct URLSessionStreamTransport: StreamTransport {
     private let trustedCertificates: TrustedCertificates?
 
     /// - Parameters:
-    ///   - configuration: The configuration of the session that carries the sockets (a proxy, a timeout).
+    ///   - configuration: The configuration of the session that carries the sockets (a proxy, a timeout), used as it is. Left out, the
+    ///     system's settings with no cache and no cookies.
     ///   - trustedCertificates: Certificate authorities to trust besides the system's, for a server whose certificate the system does
     ///     not know (a private CA, a local API). Added to the system's roots; the host name is still checked.
-    public init(configuration: URLSessionConfiguration = .default, trustedCertificates: TrustedCertificates? = nil) {
-        self.configuration = configuration
+    public init(configuration: URLSessionConfiguration? = nil, trustedCertificates: TrustedCertificates? = nil) {
+        self.configuration = configuration ?? .keepingNothing
         self.trustedCertificates = trustedCertificates
     }
 
@@ -35,15 +36,17 @@ public struct URLSessionStreamTransport: StreamTransport {
             try await withTaskCancellationHandler {
                 try await delegate.opened()
             } onCancel: {
-                task.cancel(with: .goingAway, reason: nil)
-                session.invalidateAndCancel()
+                delegate.abandon(task, of: session)
             }
+        } catch is CancellationError {
+            // The session is the delegate's to end: see `abandon`.
+            throw CancellationError()
         } catch {
             let response = task.response as? HTTPURLResponse
             session.invalidateAndCancel()
 
             if let response, response.statusCode != 101 {
-                let retry = response.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
+                let retry = response.value(forHTTPHeaderField: "Retry-After").flatMap(TradersPostError.seconds)
 
                 throw StreamHandshakeFailure(status: response.statusCode, retryAfter: retry, message: HTTPURLResponse.localizedString(forStatusCode: response.statusCode))
             }
@@ -62,6 +65,7 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
     private var openError: (any Error)?
     private var openResult: Bool?
     private var openWaiter: CheckedContinuation<Void, any Error>?
+    private var abandoned: (@Sendable () -> Void)?
     private var closeCode: Int?
     private var closeReason: String?
     /// Raised when the server's close frame (and so its code) is known. A connection that just ends never raises it.
@@ -119,6 +123,29 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
         }
     }
 
+    /// Nobody waits for the connection any more. The handshake is not cancelled: a `URLSession` task cancelled while the server's `101`
+    /// is on its way can leave the socket open for good. It is closed as soon as it has opened, and cut off if it has not after
+    /// a few seconds.
+    func abandon(_ task: URLSessionWebSocketTask, of session: URLSession) {
+        let close: @Sendable () -> Void = {
+            task.cancel(with: .goingAway, reason: nil)
+            session.finishTasksAndInvalidate()
+        }
+
+        lock.lock()
+        let opened = openResult == true
+        abandoned = close
+        lock.unlock()
+
+        settle(false, error: CancellationError())
+
+        if opened {
+            close()
+        } else {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 5) { session.invalidateAndCancel() }
+        }
+    }
+
     init(trustedCertificates: TrustedCertificates?) {
         trust = trustedCertificates
     }
@@ -133,11 +160,18 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
         completionHandler(disposition, credential)
     }
 
+    // The ticket goes to the address the session named and nowhere else.
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
     func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
         lock.lock()
         protocolName = `protocol`
+        let close = abandoned
         lock.unlock()
         settle(true)
+        close?()
     }
 
     func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?) {
@@ -149,6 +183,12 @@ private final class SocketDelegate: NSObject, URLSessionWebSocketDelegate, URLSe
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+        lock.lock()
+        let wasAbandoned = abandoned != nil
+        lock.unlock()
+
+        if wasAbandoned { session.finishTasksAndInvalidate() }
+
         settle(false, error: error ?? URLError(.networkConnectionLost))
     }
 }
@@ -179,7 +219,11 @@ private final class URLSessionStreamConnection: StreamConnection, @unchecked Sen
             }
         } catch {
             // A close arrives as a failed receive; the close code comes through the delegate a moment later.
-            _ = try? await race({ [delegate] in await delegate.closed.wait() }, stop: Latch.after(0.5))
+            // No task waits on `closed` itself: a connection that dies without a close frame never raises it.
+            let done = Latch.after(0.5)
+            let registration = delegate.closed.onRaise { done.raise() }
+            await done.wait()
+            delegate.closed.forget(registration)
 
             let (code, reason) = delegate.close
 
